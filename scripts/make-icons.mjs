@@ -27,9 +27,8 @@ const MONO = `<g transform="translate(54 56) scale(.78) translate(-54 -54)"><g t
   <path d="M90 48C90 26 150 26 150 48L150 44C146 34 134 30 120 30 106 30 94 34 90 44Z"/>
   <path fill-rule="evenodd" d="M120 112C100 100 89 89 89 77 89 69 95 64 102 64 109 64 114 68 120 73 126 68 131 64 138 64 145 64 151 69 151 77 151 89 140 100 120 112ZM107 79C112 88 128 88 133 79 128 83 112 83 107 79Z"/>
 </g></g>`;
-// The notification glyph (Brand board): bun, hair and the heart beard with its smile, in white.
-const GLYPH = `<g fill="#FFFFFF"><circle cx="12" cy="3.6" r="2.1"/><path d="M6.4 9.4C6.4 5.7 17.6 5.7 17.6 9.4V10H6.4Z"/>
-  <path fill-rule="evenodd" d="M12 21.6C7.6 19 5.2 16.6 5.2 13.9 5.2 12 6.6 10.8 8.2 10.8 9.8 10.8 10.9 11.7 12 12.8 13.1 11.7 14.2 10.8 15.8 10.8 17.4 10.8 18.8 12 18.8 13.9 18.8 16.6 16.4 19 12 21.6ZM9.3 14.2C10.4 16.2 13.6 16.2 14.7 14.2 13.6 15 10.4 15 9.3 14.2Z"/></g>`;
+// The notification icon (assets/notification-icon.png) is made with the other Heart Apps' in
+// Heart Apps/Tools/expo/notification-icons.mjs, so they stay distinct.
 
 const svg = (vb, body) => `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${vb} ${vb}">${body}</svg>`;
 function png(name, size, body, vb = 108) {
@@ -42,5 +41,4 @@ png('android-icon-background.png', 1024, DAWN);
 png('android-icon-foreground.png', 1024, FIGURE);
 png('android-icon-monochrome.png', 1024, MONO);
 png('splash-icon.png', 1024, `<clipPath id="c"><circle cx="54" cy="54" r="54"/></clipPath><g clip-path="url(#c)">${DAWN}${FIGURE}</g>`);
-png('notification-icon.png', 96, GLYPH, 24);
 png('favicon.png', 48, DAWN + FIGURE);
