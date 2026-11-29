@@ -3,7 +3,7 @@
     "name": "Kural Heart",
     "slug": "kural-heart",
     "owner": "inigojo",
-    "version": "1.0.9",
+    "version": "1.1.0",
     "orientation": "portrait",
     "icon": "./assets/icon.png",
     "scheme": "kuralheart",
@@ -13,7 +13,7 @@
       "bundleIdentifier": "com.inigocode.kuralheart"
     },
     "android": {
-      "versionCode": 17,
+      "versionCode": 18,
       "package": "com.inigocode.kuralheart",
       "adaptiveIcon": {
         "backgroundColor": "#E5693F",
@@ -175,6 +175,7 @@
         }
       ],
       "expo-video",
+      "expo-asset",
       "./plugins/withOptionalHardware"
     ],
     "experiments": {
