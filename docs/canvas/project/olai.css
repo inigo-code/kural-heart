@@ -492,6 +492,8 @@
 .tv.st-celebrating .s-celebrating,.tv.st-listening .s-listening,.tv.st-presenting .s-presenting,.tv.st-greeting .s-greeting,.tv.st-resting .s-resting,.tv.st-awarding .s-awarding{display:inline}
 /* face: eyes normal, upward, happy; mouth smile, joy, chant */
 .tv .e,.tv .m{display:none}
+/* at night only: lamplight round his hair, so it does not sink into a dark arch */
+.tv .nt{display:none}.tv.night .nt,.o.night .tv .nt{display:inline}
 .tv:is(.ex-smile,.ex-greet,.ex-talk,.ex-focused) .e-n,.tv.ex-thinking .e-u,.tv:is(.ex-joy,.ex-proud,.ex-calm) .e-happy{display:inline}
 .tv:is(.ex-smile,.ex-thinking,.ex-calm,.ex-proud,.ex-focused) .m-smile,.tv:is(.ex-greet,.ex-joy) .m-joy,.tv.ex-talk .m-chant{display:inline}
 .tv .tv-head{transform-origin:120px 96px;animation-iteration-count:infinite}

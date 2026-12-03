@@ -25,3 +25,11 @@ state still, `close-*.jpg` are the new poses at 360 px, `today-reading.jpg` and 
 Source: `tools/valluvar/draw_valluvar.py` draws every state from one body into `docs/canvas/project/Valluvar.dc.html`;
 `gen_valluvar.py` turns that into `src/valluvar/art.ts`. Motion is in `olai.css` (`.tv`) and `src/valluvar/motions.ts`.
 Reduce motion (the phone's or the app's) still shows him still.
+
+## Later the same day: bald at night
+
+Inigo: "valluvar is bald on the splash screen and lock screen." His hair (#232329) sat on Midnight's arch (`surface2`,
+#28231F), almost the same colour, so the hair and bun vanished. Now the hair has a soft sheen on top of the bun and the
+hair (all themes), and at night a rim of lamplight round both (group class `nt`, drawn only when `useUI().night`; in
+the canvas, `.tv.night` or `.o.night`). The splash's still first frame and share cards on dark backgrounds get it too.
+`after/splash-night-hair.jpg` and `after/night-arch-hair.jpg` show it.

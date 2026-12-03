@@ -13,7 +13,7 @@ import { useUI } from './ui';
  * app's colour) hands over to this as soon as JavaScript runs. With reduced motion it is still and brief.
  */
 export function SplashOverlay({ ready, shown, onDone }: { ready: boolean; shown: boolean; onDone: () => void }) {
-  const { c, still, L, tamil } = useUI();
+  const { c, still, L, tamil, night } = useUI();
   const [fade] = useState(() => new Animated.Value(1));
   // When the overlay could first be seen: once Android's own splash has gone.
   const shownAt = useRef(0);
@@ -21,7 +21,7 @@ export function SplashOverlay({ ready, shown, onDone }: { ready: boolean; shown:
     if (shown && !shownAt.current) shownAt.current = Date.now();
   }, [shown]);
   // A still Valluvar drawn at once, under the moving one, for the moment before the first animated frame.
-  const [still0] = useState(() => valluvarImage('greeting', Math.round(220 * PixelRatio.get())));
+  const [still0] = useState(() => valluvarImage('greeting', Math.round(220 * PixelRatio.get()), night));
   // The still goes the moment the moving Valluvar draws: left under him, his waving arm showed twice, like an
   // after-image. A late fallback covers a canvas that never reports.
   const [showStill, setShowStill] = useState(true);
