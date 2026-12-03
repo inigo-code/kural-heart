@@ -96,6 +96,10 @@ export default function LibraryScreen() {
     ['written', tr('Written about', 'எழுதியவை')],
     ['unread', tr('Not read yet', 'இன்னும் படிக்காதவை')],
   ];
+  // Continue reading: the couplet after the last one read, like a bookmark. Hidden until something has been read.
+  const lastRead = s.read.length ? s.read[s.read.length - 1] : 0;
+  const next = lastRead > 0 && lastRead < 1330 ? lastRead + 1 : 0;
+  const nextCh = next ? chapter(KURALS[next - 1].c) : null;
   const ph = tr('A number, a word in Tamil or English', 'எண், தமிழ் அல்லது ஆங்கிலச் சொல்');
 
   const header = (
@@ -140,6 +144,41 @@ export default function LibraryScreen() {
           <Chip key={f} label={label} on={filter === f} onPress={() => setFilter(f)} />
         ))}
       </HScroll>
+      {next && nextCh && !kuralMode && filter === 'all' ? (
+        <Pressable
+          onPress={() => router.push({ pathname: '/kural/[n]', params: { n: String(next) } })}
+          accessibilityRole="button"
+          android_ripple={{ color: c.surface3 }}
+          style={{
+            marginHorizontal: 16,
+            marginTop: 12,
+            borderRadius: 18,
+            borderWidth: 1,
+            borderColor: c.line,
+            backgroundColor: c.surface,
+            padding: 14,
+            flexDirection: 'row',
+            alignItems: 'center',
+            gap: 14,
+            overflow: 'hidden',
+          }}>
+          <View style={{ width: 48, height: 48, borderRadius: 24, backgroundColor: c.primarySoft, alignItems: 'center', justifyContent: 'center' }}>
+            <Icon name="book" color={c.onSoft} size={22} />
+          </View>
+          <View style={{ flex: 1 }}>
+            <T v="labelM" color={c.primary}>
+              {tr('Continue reading', 'தொடர்ந்து படிக்க')}
+            </T>
+            <Text style={[tamilSerif(type.title.fontSize), { color: c.ink }]} numberOfLines={1}>
+              {nextCh.ta}
+            </Text>
+            <T v="labelM" color={c.ink3} numberOfLines={1}>
+              {tr(`Kural ${next} · Chapter ${nextCh.n}`, `குறள் ${next} · அதிகாரம் ${nextCh.n}`)}
+            </T>
+          </View>
+          <Icon name="chevron" color={c.ink3} size={20} />
+        </Pressable>
+      ) : null}
     </View>
   );
 
@@ -166,13 +205,32 @@ export default function LibraryScreen() {
           );
         if (item.kind === 'kural') return <KuralRow k={item.k} />;
         if (item.kind === 'part') {
+          // Each of the three books opens with a band in its own colour and how much of it has been read, so the
+          // long list has landmarks.
           const range = item.p === 'aram' ? '1–38' : item.p === 'porul' ? '39–108' : '109–133';
+          const [first, last] = item.p === 'aram' ? [1, 380] : item.p === 'porul' ? [381, 1080] : [1081, 1330];
+          const total = last - first + 1;
+          let done = 0;
+          for (let i = first; i <= last; i++) if (read.has(i)) done++;
+          const col = partColor(item.p, c);
+          const soft = item.p === 'aram' ? c.aramSoft : item.p === 'porul' ? c.porulSoft : c.inbamSoft;
           return (
-            <View style={{ paddingHorizontal: 20, paddingTop: 20, paddingBottom: 8 }}>
-              <Text style={[tamilSerif(type.headline.fontSize), { color: partColor(item.p, c) }]}>{PARTS[item.p].ta}</Text>
-              <T v="label" color={c.ink3}>
+            <View style={{ marginHorizontal: 16, marginTop: 20, marginBottom: 8, borderRadius: 20, paddingHorizontal: 18, paddingTop: 16, paddingBottom: 18, backgroundColor: soft }}>
+              <Text style={[tamilSerif(type.title.fontSize + 6), { color: col }]}>{PARTS[item.p].ta}</Text>
+              <T v="label" color={c.ink2}>
                 {tamil ? `அதிகாரங்கள் ${range}` : `${PARTS[item.p].en} · chapters ${range}`}
               </T>
+              <View
+                accessible
+                accessibilityLabel={tr(`${done} of ${total} couplets read`, `${total} குறள்களில் ${done} படித்தவை`)}
+                style={{ flexDirection: 'row', alignItems: 'center', gap: 12, marginTop: 14 }}>
+                <View style={{ flex: 1, height: 6, borderRadius: 3, backgroundColor: alpha(col, 0.16), overflow: 'hidden' }}>
+                  <View style={{ width: `${(done / total) * 100}%`, minWidth: done > 0 ? 6 : 0, height: 6, borderRadius: 3, backgroundColor: col }} />
+                </View>
+                <T v="labelM" color={c.ink2}>
+                  {tr(`${done} of ${total} read`, `படித்தவை ${done} / ${total}`)}
+                </T>
+              </View>
             </View>
           );
         }

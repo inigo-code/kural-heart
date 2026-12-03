@@ -24,6 +24,10 @@ export type Colors = {
   /** Heart red for words (a warning, a delete): the heart itself is too light for text, 4.1 to 1. */
   heartInk: string;
   gold: string;
+  /** Premium (planned, not shown yet): the palm leaf's gold as a fill, text on it, and a card wash. */
+  premium: string;
+  onPremium: string;
+  premiumSoft: string;
   leaf1: string;
   leaf2: string;
   leafInk: string;
@@ -56,6 +60,9 @@ export const Ivory: Colors = {
   inbamSoft: '#F4E1E5',
   ...LEAF,
   heartInk: '#B32E48',
+  premium: '#C9A45C',
+  onPremium: '#2B1E10',
+  premiumSoft: '#F5EBD3',
   isNight: false,
 };
 
@@ -80,6 +87,9 @@ export const Midnight: Colors = {
   inbamSoft: '#33222A',
   ...LEAF,
   heartInk: '#EC6E86',
+  premium: '#D9B873',
+  onPremium: '#2B1E10',
+  premiumSoft: '#2B2418',
   // On Midnight the leaf is dimmed to 90%, as in the canvas (its filter dims the note with it). The note stays
   // 5 to 1 or better down to the leaf's darkened foot.
   leaf1: '#DBD0B2',
