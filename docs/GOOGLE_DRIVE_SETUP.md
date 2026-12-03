@@ -8,7 +8,7 @@ Until this is done, turning on Drive sync in the app says: "Google sign-in isn't
 
 1. Open [Google Cloud Console](https://console.cloud.google.com/) and create a project, for example **Kural Heart**.
 2. **APIs & Services › Library**: enable **Google Drive API**.
-3. **Google Auth Platform › Branding** (the OAuth consent screen): app name **Kural Heart**, support email **inigo@tosstheworld.org**, the app's privacy policy URL once the site exists. User type **External**.
+3. **Google Auth Platform › Branding** (the OAuth consent screen): app name **Kural Heart**, support email **inigo@tosstheworld.org**, home page **https://kuralheart.inigo.co.in/**, privacy policy **https://kuralheart.inigo.co.in/privacy.html**, authorized domain **inigo.co.in**. User type **External**. Branding verification refused github.io addresses (December 2026: a home page and privacy policy must be on a domain you own), so the site has its own domain, verified in Search Console as a Domain property by the Cloud project's owner.
 4. **Data access**: add the scope `https://www.googleapis.com/auth/drive.appdata`. It is a non-sensitive scope, so Google doesn't need to verify the app for it.
 5. **Audience**: while testing, add your Google account as a test user. Publish the app when it goes to Play.
 6. **Clients › Create client › Android**, once for each signing key:
