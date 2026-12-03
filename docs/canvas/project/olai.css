@@ -481,10 +481,12 @@
 @media (prefers-reduced-motion:reduce){:is(.vv,.vv3) *{animation:none!important;transition-duration:.01s!important}}
 
 
-/* ===== Valluvar, the owner's model (AnimatedThiruvalluvar), ported. Eight states from the source plus a
-   greeting and a rest built from its parts. The state is a class on the svg; motion is the source's keyframes. ===== */
-.tv{display:block;overflow:visible;flex:none}
-.tv *{transform-box:view-box}
+/* ===== Valluvar: the owner's model (AnimatedThiruvalluvar), redrawn on one body by tools/valluvar/draw_valluvar.py.
+   Eleven states; the state is a class on the svg. Mirrored in src/valluvar/motions.ts: keep the two in step.
+   One rhythm: every loop is 0.6, 1.2, 2.4, 4.8 or 9.6 s (resting 6.4 s), eased like a sine. The head turns about
+   the neck (120, 96) inside the breathing chest. ===== */
+.tv{display:block;overflow:visible;flex:none;--sine:cubic-bezier(.37,0,.63,1)}
+.tv *{transform-box:view-box;animation-timing-function:var(--sine)}
 .tv .s{display:none}
 .tv.st-reading .s-reading,.tv.st-writing .s-writing,.tv.st-contemplating .s-contemplating,.tv.st-teaching .s-teaching,.tv.st-walking .s-walking,
 .tv.st-celebrating .s-celebrating,.tv.st-listening .s-listening,.tv.st-presenting .s-presenting,.tv.st-greeting .s-greeting,.tv.st-resting .s-resting,.tv.st-awarding .s-awarding{display:inline}
@@ -492,92 +494,89 @@
 .tv .e,.tv .m{display:none}
 .tv:is(.ex-smile,.ex-greet,.ex-talk,.ex-focused) .e-n,.tv.ex-thinking .e-u,.tv:is(.ex-joy,.ex-proud,.ex-calm) .e-happy{display:inline}
 .tv:is(.ex-smile,.ex-thinking,.ex-calm,.ex-proud,.ex-focused) .m-smile,.tv:is(.ex-greet,.ex-joy) .m-joy,.tv.ex-talk .m-chant{display:inline}
-.tv .tv-head{transform-origin:120px 76px}
-.tv .h-scan{animation:tvHeadScan 3.6s ease-in-out infinite}
-.tv .h-write{animation:tvHeadWrite 1.4s ease-in-out infinite}
-.tv .h-cont{animation:tvHeadContemplate 3.2s ease-in-out infinite}
-.tv .h-listen{animation:tvHeadListen 2.2s ease-in-out infinite}
-.tv .h-rest{animation:tvHeadRest 5.6s ease-in-out infinite}
-.tv .d12{animation-duration:1.2s}.tv .d14{animation-duration:1.4s}.tv .d16{animation-duration:1.6s}.tv .d22{animation-duration:2.2s}.tv .d24{animation-duration:2.4s}
-.tv .d30{animation-duration:3s}.tv .d32{animation-duration:3.2s}.tv .d36{animation-duration:3.6s}.tv .d56{animation-duration:5.6s}
-.tv .tv-bun{transform-origin:120px 30px;animation:tvKudumiBob 1.8s ease-in-out infinite}
-.tv .tv-brow{transform-origin:120px 50px;animation:tvBrowGentle 3.2s ease-in-out infinite}
-.tv.ex-focused .tv-brow{animation:tvBrowFocus 1.4s ease-in-out infinite}
-.tv .tv-blink{transform-origin:120px 58px;animation:tvEyeBlink 4s infinite}
-.tv .tv-chant{transform-origin:120px 76px;animation:tvMouthChant .65s ease-in-out infinite}
-.tv .tv-breath{transform-origin:120px 148px;animation:tvChestBreath 3.6s ease-in-out infinite}
-.tv .b12{animation-duration:1.2s}.tv .b22{animation-duration:2.2s}.tv .b24{animation-duration:2.4s}.tv .b32{animation-duration:3.2s}.tv .b36{animation-duration:3.6s}.tv .b56{animation-duration:5.6s}
-.tv .tv-cloth{transform-origin:132px 92px;animation:tvClothSway 3s ease-in-out infinite}
-.tv .tv-float{transform-origin:120px 128px;animation:tvLeafFloat 3.6s ease-in-out infinite}
-.tv .tv-float30{transform-origin:120px 122px;animation:tvLeafFloat 3s ease-in-out infinite}
-.tv :is(.tv-twinkle,.tv-twinkle2,.tv-confetti,.tv-cloud){transform-box:fill-box;transform-origin:center}
-.tv .tv-twinkle{animation:tvStarTwinkle 3.2s ease-in-out infinite}
-.tv .tv-twinkle2{animation:tvStarTwinkle 2.6s ease-in-out infinite}
-.tv .tv-cloud{animation:tvThoughtPulse 2.8s ease-in-out infinite}
-.tv .tv-stylus{transform-origin:82px 94px;animation:tvStylusWrite 1.4s ease-in-out infinite}
-.tv.typing .tv-stylus{animation-duration:.8s}
-.tv .tv-spark{transform-origin:125px 154px;animation:tvEtchSpark .7s ease-in-out infinite}
-.tv .tv-beard{transform-origin:82px 98px;animation:tvBeardStroke 2.4s ease-in-out infinite}
-.tv .tv-tamil{animation:tvTamilFloat 2.4s ease-in-out infinite}
-.tv .tv-teach{transform-origin:158px 98px;animation:tvTeachArmWave 1.8s ease-in-out infinite}
-.tv .tv-walk{transform-origin:120px 200px;animation:tvWalkBounce 1.8s ease-in-out infinite}
-.tv .tv-legL{transform-origin:104px 154px;animation:tvWalkStepLeft 1.8s ease-in-out infinite}
-.tv .tv-legR{transform-origin:132px 154px;animation:tvWalkStepRight 1.8s ease-in-out infinite}
-.tv .tv-billow{transform-origin:120px 132px;animation:tvClothBillow .9s ease-in-out infinite}
-.tv .tv-staff{transform-origin:142px 84px;animation:tvWalkStaff 1.8s ease-in-out infinite}
-.tv .tv-carry{transform-origin:90px 86px;animation:tvWalkCarry 1.8s ease-in-out infinite}
-.tv .tv-bounce{transform-origin:120px 180px;animation:tvCelebrateBounce 1.2s ease-in-out infinite}
-.tv .tv-confetti{animation:tvStarTwinkle 1.2s ease-in-out infinite}
-.tv .tv-armsL{transform-origin:80px 100px;animation:tvCelebrateArmsL 1.2s ease-in-out infinite}
-.tv .tv-armsR{transform-origin:160px 100px;animation:tvCelebrateArms 1.2s ease-in-out infinite}
-.tv .tv-sonar{animation:tvSonarRipple 2s ease-out infinite}
-.tv .tv-sonar.s2{animation-delay:.9s}
-.tv .tv-shimmer{animation:tvScrollShimmer 2.4s ease-in-out infinite}
-.tv .tv-wave{transform-origin:160px 100px;animation:tvWaveHand .9s ease-in-out infinite alternate}
-.tv.nod .tv-head{animation:tvNodApprove .55s ease-in-out 2}
+.tv .tv-head{transform-origin:120px 96px;animation-iteration-count:infinite}
+.tv .h-read{animation-name:tvHeadRead}.tv .h-write{animation-name:tvHeadWrite}.tv .h-think{animation-name:tvHeadThink}
+.tv .h-teach{animation-name:tvHeadTeach}.tv .h-listen{animation-name:tvHeadListen}.tv .h-greet{animation-name:tvHeadGreet}
+.tv .h-rest{animation-name:tvHeadRest}.tv .h-cheer{animation-name:tvHeadCheer}.tv .h-walk{animation-name:tvHeadWalk}
+.tv .h-present{animation-name:tvHeadPresent}.tv .h-award{animation-name:tvHeadAward}
+.tv .d24{animation-duration:2.4s}.tv .d48{animation-duration:4.8s}.tv .d64{animation-duration:6.4s}
+/* the bun sways 0.3 s behind the head, on the head's period */
+.tv .tv-bun{transform-origin:120px 38px;animation:tvBun 4.8s var(--sine) -4.5s infinite}
+.tv .tv-bun.d24{animation-duration:2.4s;animation-delay:-2.1s}.tv .tv-bun.d64{animation-duration:6.4s;animation-delay:-6.1s}
+.tv .tv-brow{transform-origin:120px 50px;animation:tvBrow 4.8s var(--sine) infinite}
+.tv.ex-focused .tv-brow{animation:none;transform:translateY(1px)}
+.tv .tv-blink{transform-origin:120px 58px;animation:tvBlink 9.6s var(--sine) infinite}
+.tv .tv-chant{transform-origin:120px 78.5px;animation:tvChant 2.4s var(--sine) infinite}
+.tv .tv-breath{transform-origin:120px 160px;animation:tvBreath 4.8s var(--sine) infinite}
+.tv .tv-breathS{transform-origin:120px 130px;animation:tvBreath 4.8s var(--sine) infinite}
+.tv .b24{animation-duration:2.4s}.tv .b48{animation-duration:4.8s}.tv .b64{animation-duration:6.4s}
+.tv .tv-stylus{transform-origin:86px 106px;animation:tvStylus 2.4s var(--sine) infinite}
+.tv.typing .tv-stylus{animation-duration:1.2s}
+.tv .tv-stroke{transform-origin:164px 136px;animation:tvStroke 2.4s var(--sine) infinite}
+.tv .tv-teach{transform-origin:174px 128px;animation:tvTeach 2.4s var(--sine) infinite}
+.tv .tv-wave{transform-origin:176px 96px;animation:tvWave .6s var(--sine) infinite alternate}
+.tv .tv-armsL{transform-origin:86px 106px;animation:tvArmsL 1.2s var(--sine) infinite}
+.tv .tv-armsR{transform-origin:154px 106px;animation:tvArmsR 1.2s var(--sine) infinite}
+.tv .tv-bounce{transform-origin:120px 192px;animation:tvBounce 1.2s var(--sine) infinite}
+.tv :is(.tv-twinkle,.tv-confetti,.tv-cloud,.tv-dot1,.tv-dot2,.tv-dot3){transform-box:fill-box;transform-origin:center}
+.tv .tv-twinkle{animation:tvTwinkle 4.8s var(--sine) infinite}
+.tv .tv-confetti{animation:tvTwinkle 2.4s var(--sine) infinite}
+.tv .tv-cloud{animation:tvCloud 4.8s var(--sine) infinite}
+.tv :is(.tv-dot1,.tv-dot2,.tv-dot3){animation:tvDot 2.4s var(--sine) infinite both}
+.tv .tv-dot2{animation-delay:.3s}.tv .tv-dot3{animation-delay:.6s}
+.tv .tv-hear{animation:tvHear 2.4s var(--sine) infinite both}
+.tv .tv-hear.h2{animation-delay:.8s}
+.tv .tv-tamil{animation:tvTamil 4.8s var(--sine) infinite}
+.tv .tv-shimmer{animation:tvShimmer 2.4s var(--sine) infinite}
+.tv .tv-burst{transform-origin:120px 126px;animation:tvBurst 2.4s cubic-bezier(.2,.6,.3,1) infinite both}
+.tv .tv-burst.b2{animation-delay:-1.2s}
+.tv .tv-walk{transform-origin:120px 196px;animation:tvWalk 2.4s var(--sine) infinite}
+.tv .tv-footL{transform-origin:92px 192px;animation:tvFootL 2.4s var(--sine) infinite}
+.tv .tv-footR{transform-origin:148px 192px;animation:tvFootR 2.4s var(--sine) infinite}
+.tv .tv-hem{transform-origin:120px 128px;animation:tvHem 2.4s var(--sine) infinite}
+.tv .tv-staff{transform-origin:154px 92px;animation:tvStaff 2.4s var(--sine) infinite}
+.tv .tv-carry{transform-origin:86px 92px;animation:tvCarry 2.4s var(--sine) infinite}
+.tv.nod .tv-head{animation:tvNod .6s var(--sine) 2}
 .tv.once :is(.tv-bounce,.tv-confetti,.tv-armsL,.tv-armsR){animation-iteration-count:2}
-@keyframes tvChestBreath{0%,100%{transform:scaleY(1) translateY(0)}50%{transform:scaleY(1.028) translateY(-2px)}}
-@keyframes tvHeadScan{0%,100%{transform:rotate(-2.5deg) translateY(0)}50%{transform:rotate(3.2deg) translateY(2px)}}
-@keyframes tvHeadWrite{0%,100%{transform:rotate(6deg) translateY(1px)}50%{transform:rotate(9.5deg) translateY(3px)}}
-@keyframes tvHeadContemplate{0%,100%{transform:rotate(-3deg) translateY(-1px)}50%{transform:rotate(2deg) translateY(-3.5px)}}
-@keyframes tvHeadListen{0%,100%{transform:rotate(-6deg) translateY(0)}40%{transform:rotate(-2deg) translateY(3px)}75%{transform:rotate(-5deg) translateY(1px)}}
-@keyframes tvHeadRest{0%,100%{transform:rotate(-1.5deg) translateY(1px)}50%{transform:rotate(1deg) translateY(2.5px)}}
-@keyframes tvNodApprove{0%,100%{transform:rotate(0) translateY(0)}45%{transform:rotate(10deg) translateY(5px)}}
-@keyframes tvKudumiBob{0%,100%{transform:translateY(0) rotate(0)}50%{transform:translateY(-2.5px) rotate(-3deg)}}
-@keyframes tvEyeBlink{0%,44%,48%,92%,96%,100%{transform:scaleY(1)}46%,94%{transform:scaleY(.08)}}
-@keyframes tvBrowGentle{0%,100%{transform:translateY(0)}50%{transform:translateY(-1.8px)}}
-@keyframes tvBrowFocus{0%,100%{transform:translateY(1px)}50%{transform:translateY(-1px)}}
-@keyframes tvClothSway{0%,100%{transform:skewX(0)}50%{transform:skewX(-2.2deg)}}
-@keyframes tvClothBillow{0%,100%{transform:rotate(0) skewX(0)}50%{transform:rotate(-3deg) skewX(-4deg)}}
-@keyframes tvLeafFloat{0%,100%{transform:translateY(0) rotate(-5deg)}50%{transform:translateY(-1.5px) rotate(-4deg)}}
-@keyframes tvStylusWrite{0%,100%{transform:rotate(0)}25%{transform:rotate(-5deg)}50%{transform:rotate(1.5deg)}75%{transform:rotate(-6deg)}}
-@keyframes tvEtchSpark{0%,100%{opacity:.2;transform:scale(.6) translateY(0)}50%{opacity:1;transform:scale(1.25) translateY(-6px)}}
-@keyframes tvBeardStroke{0%,100%{transform:rotate(0)}50%{transform:rotate(5deg)}}
-@keyframes tvThoughtPulse{0%,100%{transform:scale(1) translateY(0)}50%{transform:scale(1.07) translateY(-3px)}}
-@keyframes tvStarTwinkle{0%,100%{transform:scale(.85) rotate(0);opacity:.65}50%{transform:scale(1.2) rotate(18deg);opacity:1}}
-@keyframes tvTeachArmWave{0%,100%{transform:rotate(0)}50%{transform:rotate(-14deg)}}
-@keyframes tvMouthChant{0%,100%{transform:scaleY(.35)}50%{transform:scaleY(1.15)}}
-@keyframes tvTamilFloat{0%,100%{transform:translateY(0) translateX(0);opacity:.75}50%{transform:translateY(-9px) translateX(3px);opacity:1}}
-@keyframes tvWalkStepLeft{0%,50%,100%{transform:none}25%{transform:translateY(-4px) scaleY(.92)}}
-@keyframes tvWalkStepRight{0%,50%,100%{transform:none}75%{transform:translateY(-4px) scaleY(.92)}}
-@keyframes tvWalkStaff{0%,100%{transform:rotate(4deg)}50%{transform:rotate(-4deg)}}
-@keyframes tvWalkCarry{0%,100%{transform:rotate(-3deg)}50%{transform:rotate(3deg)}}
-@keyframes tvWalkBounce{0%,50%,100%{transform:none}25%{transform:translateY(-3px) rotate(1.2deg)}75%{transform:translateY(-3px) rotate(-1.2deg)}}
-@keyframes tvCelebrateBounce{0%,100%{transform:translateY(0) scaleY(1)}50%{transform:translateY(-6px) scaleY(1.03)}}
-@keyframes tvCelebrateArms{0%,100%{transform:rotate(0)}50%{transform:rotate(-12deg)}}
-@keyframes tvCelebrateArmsL{0%,100%{transform:rotate(0)}50%{transform:rotate(12deg)}}
-@keyframes tvSonarRipple{0%{r:36px;opacity:.75}100%{r:86px;opacity:0}}
-@keyframes tvScrollShimmer{0%{transform:translateX(-45px);opacity:0}50%{opacity:.9}100%{transform:translateX(45px);opacity:0}}
-@keyframes tvWaveHand{from{transform:rotate(-8deg)}to{transform:rotate(10deg)}}
+@keyframes tvHeadRead{0%,100%{transform:rotate(-1.5deg) translateY(0)}50%{transform:rotate(1.8deg) translateY(.6px)}}
+@keyframes tvHeadWrite{0%,100%{transform:rotate(0) translateY(0)}50%{transform:rotate(1.4deg) translateY(.8px)}}
+@keyframes tvHeadThink{0%,100%{transform:rotate(0) translateY(0)}50%{transform:rotate(3deg) translateY(-1px)}}
+@keyframes tvHeadTeach{0%,100%{transform:rotate(1.5deg) translateY(0)}50%{transform:rotate(-1.5deg) translateY(.6px)}}
+@keyframes tvHeadListen{0%,100%{transform:rotate(0) translateY(0)}35%{transform:rotate(2deg) translateY(1.2px)}70%{transform:rotate(-.5deg) translateY(0)}}
+@keyframes tvHeadGreet{0%,100%{transform:rotate(0) translateY(0)}50%{transform:rotate(2.5deg) translateY(.4px)}}
+@keyframes tvHeadRest{0%,100%{transform:rotate(0) translateY(0)}50%{transform:rotate(-1.2deg) translateY(1.4px)}}
+@keyframes tvHeadCheer{0%,100%{transform:rotate(-2deg)}50%{transform:rotate(2deg)}}
+@keyframes tvHeadWalk{0%,100%{transform:rotate(.8deg)}50%{transform:rotate(-.8deg)}}
+@keyframes tvHeadPresent{0%,100%{transform:rotate(0) translateY(0)}50%{transform:rotate(1.5deg) translateY(.5px)}}
+@keyframes tvHeadAward{0%,100%{transform:rotate(-1.5deg)}50%{transform:rotate(1.5deg)}}
+@keyframes tvNod{0%,100%{transform:rotate(0) translateY(0)}45%{transform:rotate(6deg) translateY(3px)}}
+@keyframes tvBun{0%,100%{transform:rotate(-1.2deg)}50%{transform:rotate(1.2deg)}}
+@keyframes tvBrow{0%,64%,86%,100%{transform:translateY(0)}74%{transform:translateY(-1.8px)}}
+@keyframes tvBlink{0%,29%,31%,79%,81%,83%,85%,100%{transform:scaleY(1)}30%,80%,84%{transform:scaleY(.1)}}
+@keyframes tvChant{0%,40%,70%,100%{transform:scaleY(.4)}10%,50%{transform:scaleY(1.1)}20%{transform:scaleY(.5)}30%{transform:scaleY(1)}60%{transform:scaleY(.6)}}
+@keyframes tvBreath{0%,100%{transform:translateY(0) scaleY(1)}50%{transform:translateY(-1.2px) scaleY(1.012)}}
+@keyframes tvStylus{0%,100%{transform:rotate(0)}14%{transform:rotate(-2.2deg)}28%{transform:rotate(-1.2deg)}42%{transform:rotate(-4.6deg)}56%{transform:rotate(-3.4deg)}72%{transform:rotate(-7deg)}86%{transform:rotate(-6deg)}}
+@keyframes tvStroke{0%,100%{transform:rotate(0)}50%{transform:rotate(5deg)}}
+@keyframes tvTeach{0%,100%{transform:rotate(0)}50%{transform:rotate(-7deg)}}
+@keyframes tvWave{from{transform:rotate(-10deg)}to{transform:rotate(12deg)}}
+@keyframes tvArmsL{0%,100%{transform:rotate(0)}50%{transform:rotate(-6deg)}}
+@keyframes tvArmsR{0%,100%{transform:rotate(0)}50%{transform:rotate(6deg)}}
+@keyframes tvBounce{0%,62%,100%{transform:translateY(0) scale(1)}25%{transform:translateY(-5px) scale(1)}50%{transform:translateY(0) scale(1.02,.98)}}
+@keyframes tvTwinkle{0%,100%{transform:scale(.9) rotate(0);opacity:.6}50%{transform:scale(1.1) rotate(10deg);opacity:1}}
+@keyframes tvCloud{0%,100%{transform:translateY(0) scale(1)}50%{transform:translateY(-2px) scale(1.03)}}
+@keyframes tvDot{0%,80%,100%{opacity:.25}20%,60%{opacity:1}}
+@keyframes tvHear{0%{transform:translateX(4px);opacity:0}30%{opacity:.9}100%{transform:translateX(-4px);opacity:0}}
+@keyframes tvTamil{0%,100%{transform:translateY(0);opacity:.8}50%{transform:translateY(-4px);opacity:1}}
+@keyframes tvShimmer{0%{transform:translateX(-45px);opacity:0}50%{opacity:.9}100%{transform:translateX(45px);opacity:0}}
+@keyframes tvBurst{0%{transform:scale(.7);opacity:.8}100%{transform:scale(2);opacity:0}}
+@keyframes tvWalk{0%,50%,100%{transform:translateY(0) rotate(0)}25%{transform:translateY(-2px) rotate(.8deg)}75%{transform:translateY(-2px) rotate(-.8deg)}}
+@keyframes tvFootL{0%,10%,40%,100%{transform:translateY(0) rotate(0)}25%{transform:translateY(-4px) rotate(-6deg)}}
+@keyframes tvFootR{0%,60%,90%,100%{transform:translateY(0) rotate(0)}75%{transform:translateY(-4px) rotate(6deg)}}
+@keyframes tvHem{0%,100%{transform:skewX(-1.5deg)}50%{transform:skewX(1.5deg)}}
+@keyframes tvStaff{0%,100%{transform:rotate(2deg)}50%{transform:rotate(-2deg)}}
+@keyframes tvCarry{0%,100%{transform:rotate(-3deg)}50%{transform:rotate(3deg)}}
 .tv.still *,.frozen .tv *{animation:none!important}
 @media (prefers-reduced-motion:reduce){.tv *{animation:none!important}}
-
-
-/* the awarding state: rings burst out from the seal he holds, confetti twinkles */
-.tv .tv-burst{transform-origin:120px 126px;animation:tvBurst 1.6s cubic-bezier(.2,.6,.3,1) infinite both}
-.tv .tv-burst.b2{animation-delay:.55s}
-.tv .tv-confetti.c2{animation-duration:1.6s}
-@keyframes tvBurst{0%{transform:scale(.6);opacity:.9}100%{transform:scale(2.3);opacity:0}}
 
 /* seals: the face sits over the enamel disc */
 .sealw{position:relative;flex:none}
