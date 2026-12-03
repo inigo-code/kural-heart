@@ -56,7 +56,7 @@ export function Onboarding() {
           </>
         ) : step === 2 ? (
           <>
-            <T v="headline" style={{ textAlign: 'center' }}>
+            <T v="headline" style={{ alignSelf: 'stretch', textAlign: 'center' }}>
               {L.ob2}
             </T>
             <T v="body" color={c.ink2} style={{ textAlign: 'center', marginTop: 8 }}>
@@ -74,7 +74,7 @@ export function Onboarding() {
           </>
         ) : (
           <>
-            <T v="headline" style={{ textAlign: 'center' }}>
+            <T v="headline" style={{ alignSelf: 'stretch', textAlign: 'center' }}>
               {L.ob3}
             </T>
             <View style={{ height: 16 }} />
@@ -130,7 +130,7 @@ export function LockScreen() {
     <View style={{ flex: 1, paddingTop: insets.top + 24, paddingBottom: insets.bottom + 24, paddingHorizontal: 24, alignItems: 'center' }}>
       <View style={{ flex: 1 }} />
       <ArchValluvar state="resting" />
-      <T v="display" style={{ textAlign: 'center', marginTop: 20 }}>
+      <T v="display" style={{ alignSelf: 'stretch', textAlign: 'center', marginTop: 20 }}>
         {L.locked}
       </T>
       <T v="body" color={c.ink2} style={{ textAlign: 'center', marginTop: 8, maxWidth: 300 }}>

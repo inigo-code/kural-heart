@@ -77,16 +77,19 @@ export default function JournalScreen() {
             {L.pages(entries.length)}
           </T>
         </View>
-        <View>
-          <IconButton name="filter" label={tr('Filters', 'வடிகட்டிகள்')} onPress={() => setOpen(true)} color={n ? c.primary : c.ink} />
-          {n ? (
-            <View pointerEvents="none" style={{ position: 'absolute', top: 6, right: 6, width: 18, height: 18, borderRadius: 9, backgroundColor: c.primary, alignItems: 'center', justifyContent: 'center' }}>
-              <T v="small" allowFontScaling={false} color={c.onPrimary} style={{ fontSize: 11, lineHeight: 14 }}>
-                {n}
-              </T>
-            </View>
-          ) : null}
-        </View>
+        {/* Nothing to filter until the first page. */}
+        {entries.length ? (
+          <View>
+            <IconButton name="filter" label={tr('Filters', 'வடிகட்டிகள்')} onPress={() => setOpen(true)} color={n ? c.primary : c.ink} />
+            {n ? (
+              <View pointerEvents="none" style={{ position: 'absolute', top: 6, right: 6, width: 18, height: 18, borderRadius: 9, backgroundColor: c.primary, alignItems: 'center', justifyContent: 'center' }}>
+                <T v="small" allowFontScaling={false} color={c.onPrimary} style={{ fontSize: 11, lineHeight: 14 }}>
+                  {n}
+                </T>
+              </View>
+            ) : null}
+          </View>
+        ) : null}
       </View>
       {/* A journal that couldn't be opened says so, rather than looking empty. Nothing is deleted meanwhile. */}
       {broken || failed > 0 ? (
@@ -106,7 +109,8 @@ export default function JournalScreen() {
         <View style={{ alignItems: 'center', padding: 24 }}>
           {/* Today shows him reading; here he waits with his stylus, for the first page. */}
           <ArchValluvar state="writing" size={200} typing />
-          <T v="headline" style={{ textAlign: 'center', marginTop: 12 }}>
+          {/* Full width: sized to its own words, Android measured the centred line short and dropped "waiting". */}
+          <T v="headline" style={{ alignSelf: 'stretch', textAlign: 'center', marginTop: 12 }}>
             {L.empty}
           </T>
           <T v="bodyM" color={c.ink2} style={{ textAlign: 'center', maxWidth: 300 }}>
@@ -227,7 +231,7 @@ export default function JournalScreen() {
           {listing && shown.length === 0 ? (
             <View style={{ alignItems: 'center', padding: 24 }}>
               <ArchValluvar state="listening" size={170} />
-              <T v="headline" style={{ textAlign: 'center' }}>
+              <T v="headline" style={{ alignSelf: 'stretch', textAlign: 'center' }}>
                 {L.noResults}
               </T>
               <T v="bodyM" color={c.ink2} style={{ textAlign: 'center' }}>

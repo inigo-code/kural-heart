@@ -21,6 +21,10 @@ import { alpha } from '@/ui/theme';
 import { useToday, useUI } from '@/ui/ui';
 import { Valluvar } from '@/valluvar/Valluvar';
 
+/** Day letters by getDay(), Sunday first: the Journal calendar's. */
+const DAY_EN = ['S', 'M', 'T', 'W', 'T', 'F', 'S'];
+const DAY_TA = ['ஞா', 'தி', 'செ', 'பு', 'வி', 'வெ', 'ச'];
+
 export default function JourneyScreen() {
   const { c, L, tamil, type, tr, still } = useUI();
   const router = useRouter();
@@ -60,11 +64,20 @@ export default function JourneyScreen() {
           <T v="labelM" color={c.ink3}>
             {L.longest(thread.longest)}
           </T>
-          <View style={{ flexDirection: 'row', gap: 6, marginTop: 10 }} accessible accessibilityLabel={L.week(thread.lastSeven)}>
-            {/* A day not written is an open ring, so the week reads at night too, where a filled grey dot sank into the card. */}
+          <View style={{ flexDirection: 'row', gap: 4, marginTop: 10 }} accessible accessibilityLabel={L.week(thread.lastSeven)}>
+            {/* A day not written is an open ring, so the week reads at night too, where a filled grey dot sank into the card.
+                Each day's letter sits under its dot (the same letters as the Journal calendar); today's is darker. */}
             {[6, 5, 4, 3, 2, 1, 0].map((i) => {
-              const on = written.has(addDays(t, -i));
-              return <View key={i} style={{ width: 14, height: 14, borderRadius: 7, backgroundColor: on ? c.heart : 'transparent', borderWidth: on ? 0 : 1.5, borderColor: alpha(c.ink3, 0.6) }} />;
+              const d = addDays(t, -i);
+              const on = written.has(d);
+              return (
+                <View key={i} style={{ width: 18, alignItems: 'center', gap: 4 }}>
+                  <View style={{ width: 14, height: 14, borderRadius: 7, backgroundColor: on ? c.heart : 'transparent', borderWidth: on ? 0 : 1.5, borderColor: alpha(c.ink3, 0.6) }} />
+                  <T v="small" allowFontScaling={false} color={i === 0 ? c.ink : c.ink3} style={{ fontSize: 10, lineHeight: 13 }}>
+                    {(tamil ? DAY_TA : DAY_EN)[parseDay(d).getDay()]}
+                  </T>
+                </View>
+              );
             })}
           </View>
           <T v="small" color={c.ink3} style={{ marginTop: 8 }}>
@@ -152,7 +165,7 @@ function SealDialog({ seal, onClose }: { seal: Seal | null; onClose: () => void 
       {seal ? (
         <View style={{ alignItems: 'center', gap: 8 }}>
           <SealMedal seal={seal} earned={!!earnedOn} size={112} />
-          <T v="headline" style={{ textAlign: 'center' }}>
+          <T v="headline" style={{ alignSelf: 'stretch', textAlign: 'center' }}>
             {tamil ? seal.ta : seal.en}
           </T>
           {tamil ? null : (

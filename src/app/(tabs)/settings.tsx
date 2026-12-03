@@ -225,7 +225,7 @@ export default function SettingsScreen() {
       {s.reminderOn && !notifyOk ? (
         <View style={{ marginTop: 12, borderRadius: 20, backgroundColor: c.surface, padding: 16, alignItems: 'center', ...raised(c) }}>
           <Valluvar state="listening" size={160} />
-          <T v="headline" style={{ textAlign: 'center' }}>
+          <T v="headline" style={{ alignSelf: 'stretch', textAlign: 'center' }}>
             {L.remOffTitle}
           </T>
           <T v="bodyM" color={c.ink2} style={{ textAlign: 'center' }}>

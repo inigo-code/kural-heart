@@ -37,7 +37,7 @@ export default function AwardScreen() {
           <SealMedal seal={s} earned size={84} />
         </View>
       </View>
-      <T v="display" style={{ textAlign: 'center', marginTop: 12 }}>
+      <T v="display" style={{ alignSelf: 'stretch', textAlign: 'center', marginTop: 12 }}>
         {tamil ? s.ta : s.en}
       </T>
       <T v="body" color={c.ink2} style={{ textAlign: 'center' }}>
