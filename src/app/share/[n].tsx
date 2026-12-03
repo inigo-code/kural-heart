@@ -212,6 +212,7 @@ function Below({ label, text, by, italic, story, theme, u }: { label: string | n
 function Card({ k, story, line, life, tamil, translation, W, H, theme }: { k: Kural; story: boolean; line: string | null; life: boolean; tamil: boolean; translation: 'aiyar' | 'pope' | 'popeprose'; W: number; H: number; theme: CardTheme }) {
   const u = W / 1080;
   const ch = chapterOf(k);
+  const valluvar = useMemo(() => valluvarImage('reading', story ? 600 : 330), [story]);
   const rib = '#7A5A2E';
   const margin = 96 * u;
   // Tamil-led share images carry Mu. Va.'s Tamil explanation; otherwise the chosen English. Or, if asked for, the
@@ -220,7 +221,6 @@ function Card({ k, story, line, life, tamil, translation, W, H, theme }: { k: Ku
   const text = line ? `“${line}”` : wisdom ?? (tamil && k.ta ? k.ta : english(k, translation));
   const colors = (story ? theme.story : theme.post) as [string, string, ...string[]];
   const dark = theme.brand.toUpperCase().startsWith('#F');
-  const valluvar = useMemo(() => valluvarImage('reading', story ? 600 : 330, dark), [story, dark]);
   return (
     <View style={{ width: W, height: H }}>
       <LinearGradient colors={colors} style={StyleSheet.absoluteFill} />

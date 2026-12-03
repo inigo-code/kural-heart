@@ -6,6 +6,8 @@ export type Colors = {
   surface: string;
   surface2: string;
   surface3: string;
+  /** The arch behind Valluvar (splash, lock, Journal). At night a warm clay, as his black hair vanished into surface2. */
+  arch: string;
   ink: string;
   ink2: string;
   ink3: string;
@@ -43,6 +45,7 @@ export const Ivory: Colors = {
   surface: '#FFFDF9',
   surface2: '#EFE8DC',
   surface3: '#E7DECF',
+  arch: '#EFE8DC',
   ink: '#1E1A16',
   ink2: '#564D44',
   ink3: '#6B6156',
@@ -71,6 +74,7 @@ export const Midnight: Colors = {
   surface: '#1E1A17',
   surface2: '#28231F',
   surface3: '#332D28',
+  arch: '#5A4334',
   ink: '#F3ECE2',
   ink2: '#CBC1B4',
   ink3: '#A0958A',

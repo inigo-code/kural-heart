@@ -405,7 +405,7 @@ export function ArchValluvar({ state, size = 230, typing, once, nod }: { state: 
           right: 18,
           top: 18,
           bottom: 0,
-          backgroundColor: c.surface2,
+          backgroundColor: c.arch,
           borderTopLeftRadius: size / 2,
           borderTopRightRadius: size / 2,
           borderBottomLeftRadius: 20,

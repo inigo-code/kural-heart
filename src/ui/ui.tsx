@@ -15,8 +15,6 @@ import type { Colors, Variant } from './theme';
 
 export type UI = {
   c: Colors;
-  /** Midnight is showing (the app's choice, or Auto with the phone in dark mode). */
-  night: boolean;
   type: ReturnType<typeof typeScale>;
   tamil: boolean;
   L: Strings;
@@ -72,7 +70,6 @@ export function UIProvider({ children }: { children: ReactNode }) {
     const L = STRINGS[s.tamil ? 'ta' : 'en'];
     return {
       c: withAccent(night ? Midnight : Ivory, s.accent),
-      night,
       type: typeScale(s.tamil, scale),
       tamil: s.tamil,
       L,

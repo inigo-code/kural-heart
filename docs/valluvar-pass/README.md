@@ -29,7 +29,10 @@ Reduce motion (the phone's or the app's) still shows him still.
 ## Later the same day: bald at night
 
 Inigo: "valluvar is bald on the splash screen and lock screen." His hair (#232329) sat on Midnight's arch (`surface2`,
-#28231F), almost the same colour, so the hair and bun vanished. Now the hair has a soft sheen on top of the bun and the
-hair (all themes), and at night a rim of lamplight round both (group class `nt`, drawn only when `useUI().night`; in
-the canvas, `.tv.night` or `.o.night`). The splash's still first frame and share cards on dark backgrounds get it too.
-`after/splash-night-hair.jpg` and `after/night-arch-hair.jpg` show it.
+#28231F), almost the same colour, so the hair and bun vanished. A first fix (a sheen on the hair and a grey rim of
+lamplight at night, `before/splash-night-sheen.jpg`, `before/night-arch-sheen.jpg`) looked like a headband and
+headphones ("now the hair looks kinda ugly"), and hair recoloured blue-black at night looked bad too. So Valluvar is
+drawn exactly as before, black hair in every theme, and the arch behind him changes instead: a theme colour `arch`,
+ivory #EFE8DC by day (as surface2) and warm clay #5A4334 at night, on the splash and every `ArchValluvar` (lock,
+Journal). Inigo chose B, warm clay, from `after/night-arch-options.jpg`; `after/splash-night-hair.jpg` shows it in the
+app. Don't light his hair or add rings round it: that reads as a halo.

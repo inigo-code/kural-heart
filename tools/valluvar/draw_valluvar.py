@@ -25,8 +25,6 @@ SKIN = "#E08250"
 SKIN_SH = "#C96A3E"  # the far side, ears, feet: one step darker
 CHEST = "#D57546"  # bare chest under the beard, a touch darker than the arms in front of it
 HAIR = "#232329"
-HAIR_LIT = "#5A5966"  # the hair's sheen
-RIM = "#8A817C"  # lamplight round the hair at night, so it doesn't sink into Midnight's dark arch (he looked bald)
 WHITE = "#FFFFFF"
 CLOTH = "#F4F1EA"
 CLOTH_SH = "#E6E0D2"
@@ -103,19 +101,11 @@ def star(cx, cy, r, fill):
 def head(cls, tilt=0, bun_d="d48"):
     """The head, in seated coordinates. [cls] is its motion; [tilt] a resting angle about the neck."""
     face = [
-        # the bun and its knot, swaying a little behind the head's turn. The sheen along the top of the bun and the
-        # hair keeps them from vanishing into the dark arch at night (splash, lock), where he otherwise looks bald.
-        G([
-            # at night only (class nt): a rim of lamplight round the bun, half of it hidden under the fill
-            G(['<circle cx="120" cy="24" r="12.5" fill="none" stroke="' + RIM + '" stroke-width="3.4"></circle>'], "nt"),
-            C(120, 24, 12.5, HAIR), E(120, 36, 8, 4, HAIR),
-            P("M109.5 21.5C110.5 15.5 115 12.8 120.5 12.8 125.5 12.8 129.5 15.5 130.5 20.5", None, HAIR_LIT, 2.6),
-        ], f"tv-bun {bun_d}"),
+        # the bun and its knot, swaying a little behind the head's turn
+        G([C(120, 24, 12.5, HAIR), E(120, 36, 8, 4, HAIR)], f"tv-bun {bun_d}"),
         E(92, 63, 5.5, 8.5, SKIN_SH),
         E(148, 63, 5.5, 8.5, SKIN_SH),
-        G([P("M91 60C90 36 103 29 120 29 137 29 150 36 149 60", None, RIM, 3.4)], "nt"),
         P("M91 56C90 36 103 29 120 29 137 29 150 36 149 56L149 64 91 64Z", HAIR),
-        P("M94.5 47C95.5 37 105 32 120 32 135 32 144.5 37 145.5 47", None, HAIR_LIT, 2.6),
         R(93, 38, 54, 52, 21, SKIN),
         G([P("M102 50.5Q108 47 114 50.5", None, HAIR, 3), P("M126 50.5Q132 47 138 50.5", None, HAIR, 3)], "tv-brow"),
         G([P("M103 59Q108 53.5 113 59", None, HAIR, 3), P("M127 59Q132 53.5 137 59", None, HAIR, 3)], "e e-happy"),

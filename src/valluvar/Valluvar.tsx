@@ -64,7 +64,7 @@ export function defaultFace(s: ValluvarState): Face {
 /** wink[i] is the centre [x, y] of the eye that winks, for the one shape that does. */
 type Plan = { visible: boolean[]; motion: (Motion | null)[]; settle: boolean[]; wink: (number[] | null)[] };
 
-function plan(list: Op[], state: ValluvarState, face: Face, typing: boolean, nod: boolean, once: boolean, winks = false, night = false): Plan {
+function plan(list: Op[], state: ValluvarState, face: Face, typing: boolean, nod: boolean, once: boolean, winks = false): Plan {
   const o: Opts = { face: FACES[face], typing, nod };
   const stateClass = `s-${state}`;
   const visible: boolean[] = [];
@@ -92,9 +92,7 @@ function plan(list: Op[], state: ValluvarState, face: Face, typing: boolean, nod
     visible[i] = !(
       (c.includes('s') && !c.includes(stateClass)) ||
       (c.includes('e') && !c.includes(o.face.eyes)) ||
-      (c.includes('m') && !c.includes(o.face.mouth)) ||
-      // Night-only shapes (class nt): the rim of light round his hair, which would otherwise vanish into a dark arch.
-      (c.includes('nt') && !night)
+      (c.includes('m') && !c.includes(o.face.mouth))
     );
     motion[i] = pickMotion(c, o);
     settle[i] = once && c.some((x) => ONCE.includes(x));
@@ -217,12 +215,8 @@ export function Valluvar(props: Props) {
 }
 
 function useSetup({ state, size = 240, face, typing = false, nod = false, once = false, wink = false }: Props) {
-  const { night } = useUI();
   const list = ops();
-  const p = useMemo(
-    () => plan(list, state, face ?? defaultFace(state), typing, nod, once, wink, night),
-    [list, state, face, typing, nod, once, wink, night],
-  );
+  const p = useMemo(() => plan(list, state, face ?? defaultFace(state), typing, nod, once, wink), [list, state, face, typing, nod, once, wink]);
   const w = size;
   const h = (size * VIEW_HEIGHT) / VIEW_WIDTH;
   return { list, p, w, h, k: size / VIEW_WIDTH };
@@ -267,10 +261,10 @@ function StillValluvar(props: Props) {
   return <Frame props={props} w={w} h={h} picture={picture} />;
 }
 
-/** Valluvar drawn still into a PNG data URI, for share images. Letters (the Teaching state's) are left out. [night] for a dark background. */
-export function valluvarImage(state: ValluvarState, width: number, night = false): string | null {
+/** Valluvar drawn still into a PNG data URI, for share images. Letters (the Teaching state's) are left out. */
+export function valluvarImage(state: ValluvarState, width: number): string | null {
   const list = ops();
-  const p = plan(list, state, defaultFace(state), false, false, false, false, night);
+  const p = plan(list, state, defaultFace(state), false, false, false);
   const h = Math.round((width * VIEW_HEIGHT) / VIEW_WIDTH);
   const surface = Skia.Surface.MakeOffscreen(width, h);
   if (!surface) return null;

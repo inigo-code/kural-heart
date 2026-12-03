@@ -13,7 +13,7 @@ import { useUI } from './ui';
  * app's colour) hands over to this as soon as JavaScript runs. With reduced motion it is still and brief.
  */
 export function SplashOverlay({ ready, shown, onDone }: { ready: boolean; shown: boolean; onDone: () => void }) {
-  const { c, still, L, tamil, night } = useUI();
+  const { c, still, L, tamil } = useUI();
   const [fade] = useState(() => new Animated.Value(1));
   // When the overlay could first be seen: once Android's own splash has gone.
   const shownAt = useRef(0);
@@ -21,7 +21,7 @@ export function SplashOverlay({ ready, shown, onDone }: { ready: boolean; shown:
     if (shown && !shownAt.current) shownAt.current = Date.now();
   }, [shown]);
   // A still Valluvar drawn at once, under the moving one, for the moment before the first animated frame.
-  const [still0] = useState(() => valluvarImage('greeting', Math.round(220 * PixelRatio.get()), night));
+  const [still0] = useState(() => valluvarImage('greeting', Math.round(220 * PixelRatio.get())));
   // The still goes the moment the moving Valluvar draws: left under him, his waving arm showed twice, like an
   // after-image. A late fallback covers a canvas that never reports.
   const [showStill, setShowStill] = useState(true);
@@ -51,7 +51,7 @@ export function SplashOverlay({ ready, shown, onDone }: { ready: boolean; shown:
   return (
     <Animated.View style={[StyleSheet.absoluteFill, { backgroundColor: bg, opacity: fade, alignItems: 'center', justifyContent: 'center' }]} accessibilityLabel="Kural Heart">
       <View style={{ width: 230, height: 230, alignItems: 'center', justifyContent: 'flex-end' }}>
-        <View style={{ position: 'absolute', left: 14, right: 14, top: 10, bottom: 0, backgroundColor: c.surface2, borderTopLeftRadius: 110, borderTopRightRadius: 110, borderBottomLeftRadius: 24, borderBottomRightRadius: 24 }} />
+        <View style={{ position: 'absolute', left: 14, right: 14, top: 10, bottom: 0, backgroundColor: c.arch, borderTopLeftRadius: 110, borderTopRightRadius: 110, borderBottomLeftRadius: 24, borderBottomRightRadius: 24 }} />
         {showStill && still0 ? <Image source={{ uri: still0 }} style={{ position: 'absolute', bottom: 0, width: 220, height: (220 * 220) / 240 }} /> : null}
         <Valluvar state="greeting" face="greet" size={220} wink onDrawn={hideStill} />
       </View>
