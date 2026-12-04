@@ -180,6 +180,17 @@ def arm(s, e, h, color=SKIN, w=15, hand=8.5):
     return [P(d, None, color, w), C(h[0], h[1], hand, color)]
 
 
+def bent_arm(s, e, h, cls, color=SKIN, w=15, hand=8.5):
+    """An arm that moves at the elbow: only the forearm and hand are in the motion group [cls], whose origin is the
+    elbow [e]. The upper arm stays on the shoulder and both strokes have round ends at the elbow, so the joint stays
+    closed at every angle. (Turning the whole arm about the elbow slid the upper arm off the shoulder: the hand
+    looked cut off from the body.)"""
+    return [
+        P(f"M{f(s[0])} {f(s[1])}L{f(e[0])} {f(e[1])}", None, color, w),
+        G([P(f"M{f(e[0])} {f(e[1])}L{f(h[0])} {f(h[1])}", None, color, w), C(h[0], h[1], hand, color)], cls),
+    ]
+
+
 def leaf(x, y, w, h=20, lines=True, holes=True, rot=0, shimmer=False):
     t = f"translate({f(x)} {f(y)})" + (f" rotate({f(rot)})" if rot else "")
     k = [R(0, 0, w, h, 4, LEAF_RIM), R(2, 2, w - 4, h - 4, 3, LEAF)]
@@ -260,7 +271,7 @@ def contemplating():
         head("h-think d48", tilt=-3),
         *arm(L, (78, 136), (100, 148)),
         drape(),
-        G(arm(Rs, (164, 136), (131, 108)), "tv-stroke"),
+        *bent_arm(Rs, (164, 136), (131, 108), "tv-stroke"),
     ], extra_before=[G([star(74, 22, 6, CLAY), star(104, 10, 5, STAR)], "tv-twinkle"), cloud])
 
 
@@ -276,7 +287,7 @@ def teaching():
         torso(),
         head("h-teach d24", bun_d="d24"),
         *arm(L, (78, 136), (100, 148)),
-        G(arm(Rs, (174, 128), (182, 98)), "tv-teach"),
+        *bent_arm(Rs, (174, 128), (182, 98), "tv-teach"),
         drape(),
     ], extra_before=[G([txt], "tv-tamil")])
 
@@ -310,7 +321,7 @@ def greeting():
         torso(),
         head("h-greet d24", tilt=2, bun_d="d24"),
         *arm(L, (78, 136), (100, 148)),
-        G(arm(Rs, (176, 96), (186, 64)), "tv-wave"),
+        *bent_arm(Rs, (176, 96), (186, 64), "tv-wave"),
         drape(),
     ])
 
