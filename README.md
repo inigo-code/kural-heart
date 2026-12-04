@@ -3,10 +3,11 @@
 </p>
 
 <p align="center">
+  <a href="https://play.google.com/store/apps/details?id=com.inigocode.kuralheart"><img alt="Get it on Google Play" src="https://img.shields.io/badge/Get%20it%20on-Google%20Play-B4492A?style=for-the-badge&logo=googleplay&logoColor=white&labelColor=1E1A16"></a>
   <a href="../../releases/latest/download/kuralheart.apk"><img alt="Download APK" src="https://img.shields.io/badge/Download-Android%20APK-B4492A?style=for-the-badge&logo=android&logoColor=white&labelColor=1E1A16"></a>
   <a href="https://kuralheart.inigo.co.in/fdroid.html"><img alt="Get it with F-Droid" src="https://img.shields.io/badge/F--Droid-Add%20the%20repo-1976D2?style=for-the-badge&logo=fdroid&logoColor=white&labelColor=1E1A16"></a>
   <a href="https://kuralheart.inigo.co.in/"><img alt="Website" src="https://img.shields.io/badge/Website-Kural%20Heart-C9A45C?style=for-the-badge&logo=githubpages&logoColor=white&labelColor=1E1A16"></a>
-  <img alt="Version" src="https://img.shields.io/badge/version-1.0.7-B4492A?style=for-the-badge&labelColor=1E1A16">
+  <img alt="Version" src="https://img.shields.io/badge/version-1.1.0-B4492A?style=for-the-badge&labelColor=1E1A16">
   <img alt="Expo SDK 58" src="https://img.shields.io/badge/Expo-SDK%2058-000020?style=for-the-badge&logo=expo&logoColor=white">
   <img alt="React Native" src="https://img.shields.io/badge/React%20Native-0.88-61DAFB?style=for-the-badge&logo=react&logoColor=black">
   <img alt="No account" src="https://img.shields.io/badge/Account-none-2F6B53?style=for-the-badge&labelColor=1E1A16">
@@ -75,6 +76,8 @@ with a question to write about and a page that stays on your phone. Free, with n
 </p>
 
 ## ⬇️ Install
+
+Install **[Kural Heart from Google Play](https://play.google.com/store/apps/details?id=com.inigocode.kuralheart)**, and updates arrive through the Play Store. Or download it here:
 
 1. On your Android phone (Android 7 or later), tap **[Download APK](../../releases/latest/download/kuralheart.apk)** (or open the [latest release](../../releases/latest)).
 2. Open the file. If Android asks, allow your browser to install apps. If Play Protect warns, choose **Install anyway**.
