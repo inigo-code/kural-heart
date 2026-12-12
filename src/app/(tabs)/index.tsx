@@ -176,7 +176,6 @@ export default function TodayScreen() {
           <Button
             label={mine ? L.keep : L.write}
             icon="pen"
-            onSilk
             style={{ marginTop: 20 }}
             onPress={() => router.push({ pathname: '/write', params: mine ? { kural: String(k.n), id: mine.id } : { kural: String(k.n) } })}
           />

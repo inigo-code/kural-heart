@@ -223,7 +223,7 @@ export default function LibraryScreen() {
                 accessibilityLabel={tr(`${done} of ${total} couplets read`, `${total} குறள்களில் ${done} படித்தவை`)}
                 style={{ flexDirection: 'row', alignItems: 'center', gap: 12, marginTop: 14 }}>
                 <View style={{ flex: 1, height: 6, borderRadius: 3, backgroundColor: alpha(c.onSilk, 0.18), overflow: 'hidden' }}>
-                  <View style={{ width: `${(done / total) * 100}%`, minWidth: done > 0 ? 6 : 0, height: 6, borderRadius: 3, backgroundColor: c.gold }} />
+                  <View style={{ width: `${(done / total) * 100}%`, minWidth: done > 0 ? 6 : 0, height: 6, borderRadius: 3, backgroundColor: c[item.p] }} />
                 </View>
                 <T v="labelM" color={c.silkLabel}>
                   {tr(`${done} of ${total} read`, `படித்தவை ${done} / ${total}`)}

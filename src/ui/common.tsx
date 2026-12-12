@@ -380,13 +380,13 @@ export function LensChips({ value, onChange, silk, style }: { value: number; onC
             accessibilityState={{ selected: on }}
             style={({ pressed }) => ({
               borderRadius: R.sm,
-              // On silk: a faint cream wash, and cream filled when chosen.
-              backgroundColor: silk ? (on ? c.onSilk : alpha(c.onSilk, pressed ? 0.2 : 0.12)) : on ? c.primarySoft : pressed ? c.surface3 : c.surface2,
+              // On a part's card (surface2) the resting chip steps up to surface3, so it still reads as a chip.
+              backgroundColor: on ? c.primarySoft : pressed ? (silk ? c.line : c.surface3) : silk ? c.surface3 : c.surface2,
               minHeight: 40,
               paddingHorizontal: 16,
               justifyContent: 'center',
             })}>
-            <T v="label" color={silk ? (on ? (c.isNight ? c.bg : c.ink) : c.silkLabel) : on ? c.onSoft : c.ink2}>
+            <T v="label" color={on ? c.onSoft : c.ink2}>
               {name}
             </T>
           </Pressable>

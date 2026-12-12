@@ -11,7 +11,7 @@ import { useUI } from './ui';
 
 /**
  * The scene of the hour (DESIGN.md): a painted sky for each of the six Tamil times of day, a low sun by day or a moon
- * at night near the horizon, a few stars at night, two layers of low hills, and two palmyra palms, the tree the leaves
+ * at night near the horizon (by the hour, whichever the theme), a few stars at night, two layers of low hills, and two palmyra palms, the tree the leaves
  * come from. Flat paint, no outlines. The colours here are the scene's own and live only in this file.
  *
  * The greeting sits on the sky's upper part, so each sky keeps the screen's ink readable there: light skies on Paper
@@ -19,19 +19,23 @@ import { useUI } from './ui';
  * and palms keep to the lower and right-hand parts.
  */
 
-/** Each period's sky, top to horizon: [Paper, Lamp]. */
+/** Each period's sky, top to horizon: [Paper, Lamp]. The Lamp skies stay in the lamp-black's warm family (no cool
+ * blue or violet), each only a shade apart, so the scene matches the dyes and the gold. */
 const SKY: Record<Period, [[string, string], [string, string]]> = {
-  vaigarai: [['#E6DEEC', '#F4DCCB'], ['#1B1830', '#3A2630']],
+  vaigarai: [['#E6DEEC', '#F4DCCB'], ['#1D1418', '#3E2A2A']],
   kaalai: [['#F6E6CC', '#F4C994'], ['#2A1C14', '#4A2E1C']],
-  nanpagal: [['#E8EEEC', '#F3E2C2'], ['#1A2229', '#2E2A22']],
+  nanpagal: [['#E8EEEC', '#F3E2C2'], ['#2B2119', '#4A3824']],
   erpadu: [['#F6E2BE', '#EDB57E'], ['#2A1E12', '#4A3018']],
-  maalai: [['#F3DCCD', '#E8A487'], ['#1E1220', '#45222A']],
-  yaamam: [['#DEDDEB', '#EAD7CA'], ['#0E0A14', '#2A1820']],
+  maalai: [['#F3DCCD', '#E8A487'], ['#22141A', '#4A2620']],
+  yaamam: [['#DEDDEB', '#EAD7CA'], ['#130C0D', '#2C1B19']],
 };
 
 const HILLS = { day: ['#E7C196', '#D49D6C'], night: ['#2A1A17', '#1E1310'] };
 const PALM = { day: '#7A4A2A', night: '#0B0706' };
 const SUN = ['#FBE7B4', '#F8D27E'];
+// The sun on the Lamp theme by day: the same sun seen from a dim room, a low amber disc, so it doesn't blaze on the
+// dark sky.
+const SUN_LAMP = ['#5A3E24', '#C98A48'];
 const MOON = '#F4ECD8';
 
 const isNightPeriod = (p: Period) => p === 'vaigarai' || p === 'maalai' || p === 'yaamam';
@@ -94,7 +98,9 @@ export function Scene({ period, width, height, short, style }: { period: Period;
   const hill1 = `M0 ${b - 64}C${W * 0.17} ${b - 86} ${W * 0.33} ${b - 78} ${W * 0.53} ${b - 88}C${W * 0.69} ${b - 96} ${W * 0.83} ${b - 86} ${W} ${b - 94}V${b}H0Z`;
   const hill2 = `M0 ${b - 38}C${W * 0.25} ${b - 52} ${W * 0.56} ${b - 44} ${W} ${b - 56}V${b}H0Z`;
   const ground = `M0 ${b - 12}C${W * 0.28} ${b - 20} ${W * 0.72} ${b - 14} ${W} ${b - 22}V${b}H0Z`;
-  const night = n || isNightPeriod(period);
+  // The hour decides sun or moon, never the theme: the Lamp theme at midday keeps its sun (dimmed), not a moon.
+  const night = isNightPeriod(period);
+  const sun = n ? SUN_LAMP : SUN;
   // The sun or moon low over the hills, left of the middle: below the greeting, clear of Valluvar.
   const orbY = b - (period === 'nanpagal' ? 104 : 82);
   const stars: [number, number, number][] = night
@@ -134,8 +140,8 @@ export function Scene({ period, width, height, short, style }: { period: Period;
           </>
         ) : (
           <>
-            <Circle cx={W * 0.42} cy={orbY} r={32} fill={SUN[0]} />
-            <Circle cx={W * 0.42} cy={orbY} r={22} fill={SUN[1]} />
+            <Circle cx={W * 0.42} cy={orbY} r={32} fill={sun[0]} />
+            <Circle cx={W * 0.42} cy={orbY} r={22} fill={sun[1]} />
           </>
         )}
         <Path d={hill1} fill={h1} />

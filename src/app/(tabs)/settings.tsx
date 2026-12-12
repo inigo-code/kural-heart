@@ -128,8 +128,8 @@ export default function SettingsScreen() {
               [
                 ['clay', tr('Dawn', 'விடியல்')],
                 ['indigo', tr('Indigo', 'நீலம்')],
-                ['green', tr('Leaf green', 'இலைப் பச்சை')],
-                ['rose', tr('Rose', 'ரோஜா')],
+                ['green', tr('Moss', 'பாசி')],
+                ['rose', tr('Madder', 'மஞ்சிட்டி')],
               ] as [Accent, string][]
             ).map(([id, name]) => (
               <Pressable

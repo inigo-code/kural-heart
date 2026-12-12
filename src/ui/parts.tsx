@@ -416,7 +416,6 @@ export function Button({
   enabled = true,
   busy,
   danger,
-  onSilk,
   style,
 }: {
   label: string;
@@ -426,14 +425,11 @@ export function Button({
   enabled?: boolean;
   busy?: boolean;
   danger?: boolean;
-  /** On a silk block: cream with ink text by day, the lamp's amber at night. */
-  onSilk?: boolean;
   style?: StyleProp<ViewStyle>;
 }) {
   const { c } = useUI();
-  const silkDay = onSilk && !c.isNight;
-  const base = danger ? c.heart : silkDay ? c.onSilk : c.press;
-  const fg = !enabled ? c.ink3 : tonal ? c.onSoft : danger ? '#FFFFFF' : silkDay ? c.ink : c.onPress;
+  const base = danger ? c.heart : c.press;
+  const fg = !enabled ? c.ink3 : tonal ? c.onSoft : danger ? '#FFFFFF' : c.onPress;
   return (
     <Pressable
       onPress={onPress}
@@ -518,15 +514,15 @@ export function TextLink({ label, onPress, color }: { label: string; onPress: ()
 export const silkOf = (part: 'aram' | 'porul' | 'inbam', c: Colors) => (part === 'aram' ? c.aramSilk : part === 'porul' ? c.porulSilk : c.inbamSilk);
 
 /**
- * A silk block (DESIGN.md rule 4): one of the three parts as a deep flat colour, with a gold hairline just inside its
- * edge, like a sari's border. Cream text on it (c.onSilk), gold-cream labels (c.silkLabel). Flat, like every card;
- * only the leaf lifts.
+ * A part's card (DESIGN.md rule 4): the same calm card as every other (surface2, no shadow), marked with a ribbon of
+ * the part's dye down its left edge, like a sari's border. Text on it is the screen's own ink (c.onSilk, c.silkLabel).
+ * It used to be a filled block of deep silk, which stood out against every other card (December 2026).
  */
 export function Silk({ part, children, style, radius = R.lg }: { part: 'aram' | 'porul' | 'inbam'; children: ReactNode; style?: StyleProp<ViewStyle>; radius?: number }) {
   const { c } = useUI();
   return (
-    <View style={[{ backgroundColor: silkOf(part, c), borderRadius: radius, padding: 20 }, style]}>
-      <View pointerEvents="none" style={{ position: 'absolute', left: 5, top: 5, right: 5, bottom: 5, borderRadius: Math.max(4, radius - 4), borderWidth: 1, borderColor: alpha(c.gold, 0.55) }} />
+    <View style={[{ backgroundColor: c.surface2, borderRadius: radius, padding: 20, paddingLeft: 24, overflow: 'hidden' }, style]}>
+      <View pointerEvents="none" style={{ position: 'absolute', left: 0, top: 0, bottom: 0, width: 5, backgroundColor: c[part] }} />
       {children}
     </View>
   );
