@@ -8,9 +8,9 @@ import { useTabTop } from '@/lib/tabTop';
 import { CHAPTERS, KURALS, PARTS, chapter } from '@/lib/pack';
 import type { Chapter, Kural, Part } from '@/lib/pack';
 import { useSettings } from '@/lib/settings';
-import { HScroll, ToTop, partColor } from '@/ui/common';
+import { FitTitle, HScroll, ToTop, partColor } from '@/ui/common';
 import { KuralRow } from '@/ui/kuralRow';
-import { BackButton, Chip, Icon, IconButton, T } from '@/ui/parts';
+import { BackButton, Chip, Icon, IconButton, Silk, T } from '@/ui/parts';
 import { alpha, tamilSerif } from '@/ui/theme';
 import { useUI } from '@/ui/ui';
 
@@ -205,33 +205,31 @@ export default function LibraryScreen() {
           );
         if (item.kind === 'kural') return <KuralRow k={item.k} />;
         if (item.kind === 'part') {
-          // Each of the three books opens with a band in its own colour and how much of it has been read, so the
-          // long list has landmarks.
+          // Each of the three books opens with its silk (DESIGN.md) and how much of it has been read, so the long list
+          // has landmarks.
           const range = item.p === 'aram' ? '1–38' : item.p === 'porul' ? '39–108' : '109–133';
           const [first, last] = item.p === 'aram' ? [1, 380] : item.p === 'porul' ? [381, 1080] : [1081, 1330];
           const total = last - first + 1;
           let done = 0;
           for (let i = first; i <= last; i++) if (read.has(i)) done++;
-          const col = partColor(item.p, c);
-          const soft = item.p === 'aram' ? c.aramSoft : item.p === 'porul' ? c.porulSoft : c.inbamSoft;
           return (
-            <View style={{ marginHorizontal: 16, marginTop: 20, marginBottom: 8, borderRadius: 20, paddingHorizontal: 18, paddingTop: 16, paddingBottom: 18, backgroundColor: soft }}>
-              <Text style={[tamilSerif(type.title.fontSize + 6), { color: col }]}>{PARTS[item.p].ta}</Text>
-              <T v="label" color={c.ink2}>
+            <Silk part={item.p} style={{ marginHorizontal: 16, marginTop: 20, marginBottom: 8, paddingHorizontal: 20, paddingTop: 16, paddingBottom: 18 }}>
+              <FitTitle text={PARTS[item.p].ta} size={type.title.fontSize + 8} look={(size) => [tamilSerif(size), { color: c.onSilk }]} />
+              <T v="label" color={c.silkLabel}>
                 {tamil ? `அதிகாரங்கள் ${range}` : `${PARTS[item.p].en} · chapters ${range}`}
               </T>
               <View
                 accessible
                 accessibilityLabel={tr(`${done} of ${total} couplets read`, `${total} குறள்களில் ${done} படித்தவை`)}
                 style={{ flexDirection: 'row', alignItems: 'center', gap: 12, marginTop: 14 }}>
-                <View style={{ flex: 1, height: 6, borderRadius: 3, backgroundColor: alpha(col, 0.16), overflow: 'hidden' }}>
-                  <View style={{ width: `${(done / total) * 100}%`, minWidth: done > 0 ? 6 : 0, height: 6, borderRadius: 3, backgroundColor: col }} />
+                <View style={{ flex: 1, height: 6, borderRadius: 3, backgroundColor: alpha(c.onSilk, 0.18), overflow: 'hidden' }}>
+                  <View style={{ width: `${(done / total) * 100}%`, minWidth: done > 0 ? 6 : 0, height: 6, borderRadius: 3, backgroundColor: c.gold }} />
                 </View>
-                <T v="labelM" color={c.ink2}>
+                <T v="labelM" color={c.silkLabel}>
                   {tr(`${done} of ${total} read`, `படித்தவை ${done} / ${total}`)}
                 </T>
               </View>
-            </View>
+            </Silk>
           );
         }
         const ch = item.ch;

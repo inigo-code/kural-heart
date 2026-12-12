@@ -1,7 +1,7 @@
 import { useRouter } from 'expo-router';
 import { useEffect, useRef, useState } from 'react';
 import type { ComponentRef } from 'react';
-import { Pressable, ScrollView, View } from 'react-native';
+import { Pressable, ScrollView, View, useWindowDimensions } from 'react-native';
 import Animated from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
@@ -10,26 +10,42 @@ import { useTabTop } from '@/lib/tabTop';
 import { PERIODS, anotherToday, pick, todayKural } from '@/lib/daily';
 import { longDate } from '@/lib/dates';
 import { useJournal } from '@/lib/journal';
-import { english, kural } from '@/lib/pack';
+import { chapterOf, english, kural } from '@/lib/pack';
 import { useSettings } from '@/lib/settings';
 import { readAloud, stopReading, useSpeaker } from '@/lib/speak';
 import { ActionRow, Avatar, KuralLeaf, LensQuestion, LinkPills, MeaningUnder, Rise, SmoothHeight, WisdomNote, useCrossfade, useScrollClamp } from '@/ui/common';
-import { ArchSky } from '@/ui/dayArt';
-import { SikkuThreshold } from '@/ui/kolam';
-import { ActionCard, Button, Icon, raised, T } from '@/ui/parts';
-import { R } from '@/ui/theme';
+import { ActionCard, Button, Icon, Silk, T } from '@/ui/parts';
 import type { IconName } from '@/ui/parts';
+import { LampGlow, Scene } from '@/ui/scene';
 import { useToday, useUI } from '@/ui/ui';
 import { Valluvar } from '@/valluvar/Valluvar';
 
 /** The sun or moon beside the time of day's name. */
 const PERIOD_ICON: Record<string, IconName> = { vaigarai: 'moon', kaalai: 'sunrise', nanpagal: 'sun', erpadu: 'sun', maalai: 'sunrise', yaamam: 'moon' };
 
+/** How far the leaf lies over the foot of the scene. */
+const LEAF_OVER = 36;
+
 export default function TodayScreen() {
-  const { c, L, tamil, tr, period } = useUI();
+  const { c, L, tamil, tr, period, scale, type } = useUI();
   const s = useSettings();
   const router = useRouter();
   const insets = useSafeAreaInsets();
+  const { width, fontScale } = useWindowDimensions();
+  // The scene is at least 300 tall under the status bar, and grows with the greeting (large text, a long name) so
+  // Valluvar always has his corner below it. The greeting keeps to the left of him unless its longest word or the time
+  // of day would not fit there (a long name, a narrow phone, large text: the app's size times the phone's); then it
+  // takes the whole width, so no word breaks, and Valluvar sits wholly under it.
+  const [greetBottom, setGreetBottom] = useState(0);
+  const [wordW, setWordW] = useState(0);
+  const [labelW, setLabelW] = useState(0);
+  const narrowW = Math.max(240, width * 0.62) - 20;
+  const wide = scale * fontScale > 1.3 || Math.max(wordW, labelW) > narrowW;
+  // A word wider than the whole screen (a long first name on a small phone) shrinks the greeting to fit, to 70% at most.
+  const fullW = (width - 40) * 0.96;
+  const fit = wordW > fullW ? Math.max(0.7, fullW / wordW) : 1;
+  const greetStyle = fit < 1 ? { fontSize: type.display.fontSize * fit, lineHeight: Math.round(type.display.lineHeight * fit) } : null;
+  const sceneH = Math.max(insets.top + 300, greetBottom + (wide ? 200 : 150));
   const scroll = useRef<ComponentRef<typeof ScrollView>>(null);
   useTabTop('index', () => scroll.current?.scrollTo({ y: 0, animated: true }));
   const clampProps = useScrollClamp(scroll);
@@ -49,6 +65,7 @@ export default function TodayScreen() {
   const [turnedFor, setTurnedFor] = useState<number | null>(null);
   const turned = turnedFor === k.n;
   const p = PERIODS[period];
+  const greeting = s.name ? `${tamil ? p.greetTa : p.greetEn},\n${s.name.split(' ')[0]}` : tamil ? p.greetTa : p.greetEn;
   const playing = speaker.speaking === k.n;
   // A new couplet fades out and in on the leaf and under it together, and the space they take eases to its new size.
   const [shownN, leafFade] = useCrossfade(k.n);
@@ -57,40 +74,64 @@ export default function TodayScreen() {
   useEffect(() => {
     stopReading();
   }, [k.n]);
+  const part = chapterOf(k).part;
   return (
-    <ScrollView ref={scroll} {...clampProps} contentContainerStyle={{ paddingTop: insets.top + 8, paddingBottom: 28 }}>
-      {/* The date and your profile. The screen's one kolam is the threshold under Valluvar's arch, below. */}
-      <View style={{ flexDirection: 'row', alignItems: 'center', paddingLeft: 20, paddingRight: 16, minHeight: 56 }}>
-        <T v="label" color={c.ink2} style={{ flex: 1 }}>
-          {longDate(day, tamil)}
-        </T>
-        <Pressable onPress={() => router.push('/profile')} accessibilityRole="button" accessibilityLabel={tr('Your profile', 'உங்கள் சுயவிவரம்')} hitSlop={8}>
-          <Avatar size={40} />
-        </Pressable>
-      </View>
-      <Rise i={0} style={{ flexDirection: 'row', alignItems: 'flex-end', paddingLeft: 20, paddingRight: 8 }}>
-        <View style={{ flex: 1, paddingBottom: 10 }}>
-          <T v="display">{s.name ? `${tamil ? p.greetTa : p.greetEn},
-${s.name.split(' ')[0]}` : tamil ? p.greetTa : p.greetEn}</T>
-          {/* The time of day (சிறுபொழுது) in the lead language; English leads with its own name and keeps the Tamil one
-              beside it, quieter. The gap clears the display face's descenders (the g in a name). */}
-          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, marginTop: 12 }}>
-            <Icon name={PERIOD_ICON[period]} size={18} color={c.ink3} />
-            <T v="label" color={c.ink2} numberOfLines={1} style={{ flexShrink: 1 }}>
-              {tamil ? p.ta : p.en}
-              {tamil ? null : <T v="label" color={c.ink3}>{`  ·  ${p.ta}`}</T>}
-            </T>
+    <ScrollView ref={scroll} {...clampProps} contentContainerStyle={{ paddingBottom: 28 }}>
+      {/* The scene of the hour, edge to edge under the status bar: sky behind the greeting, Valluvar reading under the
+          palms in the corner. It is Today's picture, so Today has no kolam. */}
+      {/* The box ends where the leaf begins; the painted scene runs on 36 under the leaf's top. (A negative margin on
+          the leaf instead was doubled by its entrance on Android until the next layout, covering Valluvar.) */}
+      <View style={{ height: sceneH - LEAF_OVER, zIndex: 0 }}>
+        <Scene period={period} width={width} height={sceneH} style={{ position: 'absolute', left: 0, top: 0 }} />
+        {/* He recites while Listen plays, rests once you've written today, and otherwise reads. */}
+        <View style={{ position: 'absolute', right: 6, bottom: 44 - LEAF_OVER }}>
+          <Valluvar state={playing ? 'teaching' : written ? 'resting' : 'reading'} size={150} label={tr('Valluvar', 'வள்ளுவர்')} />
+        </View>
+        {/* The date and your profile. */}
+        <View style={{ flexDirection: 'row', alignItems: 'center', paddingTop: insets.top + 8, paddingLeft: 20, paddingRight: 16, minHeight: insets.top + 64 }}>
+          <T v="label" color={c.ink} style={{ flex: 1 }}>
+            {longDate(day, tamil)}
+          </T>
+          <Pressable onPress={() => router.push('/profile')} accessibilityRole="button" accessibilityLabel={tr('Your profile', 'உங்கள் சுயவிவரம்')} hitSlop={8}>
+            <Avatar size={40} />
+          </Pressable>
+        </View>
+        {/* Unseen: the greeting's words one under another, and the time of day, to measure the widest. Wider than the
+            screen, so a word that would not fit still measures its whole width. */}
+        <View pointerEvents="none" accessibilityElementsHidden importantForAccessibility="no-hide-descendants" style={{ position: 'absolute', left: 0, top: 0, width: 2000, opacity: 0, alignItems: 'flex-start' }}>
+          <View onLayout={(e) => setWordW(Math.ceil(e.nativeEvent.layout.width))} style={{ alignItems: 'flex-start' }}>
+            {greeting.split(/\s+/).map((w, i) => (
+              <T key={i} v="display" numberOfLines={1}>
+                {w}
+              </T>
+            ))}
+          </View>
+          <View onLayout={(e) => setLabelW(Math.ceil(e.nativeEvent.layout.width))} style={{ flexDirection: 'row', gap: 8 }}>
+            <View style={{ width: 18 }} />
+            <T v="label" numberOfLines={1}>{tamil ? p.ta : `${p.en}  ·  ${p.ta}`}</T>
           </View>
         </View>
-        <View style={{ width: 156, height: 156, alignItems: 'center', justifyContent: 'flex-end' }}>
-          {/* The arch shows the sky of this time of day behind him. */}
-          <ArchSky period={period} width={140} height={150} style={{ position: 'absolute', left: 8, top: 6 }} />
-          {/* He recites while Listen plays, rests once you've written today, and otherwise reads. */}
-          <Valluvar state={playing ? 'teaching' : written ? 'resting' : 'reading'} size={156} label={tr('Valluvar', 'வள்ளுவர்')} />
-          <SikkuThreshold height={14} style={{ position: 'absolute', left: 14, right: 14, bottom: -18 }} />
-        </View>
-      </Rise>
-      <Rise i={1} style={{ paddingHorizontal: 20, paddingTop: 32 }}>
+        <Rise i={0} style={{ paddingLeft: 20, maxWidth: wide ? width - 20 : narrowW + 20 }}>
+          <View onLayout={(e) => setGreetBottom(Math.ceil(e.nativeEvent.layout.y + e.nativeEvent.layout.height + insets.top + 64))}>
+            <T v="display" style={greetStyle}>
+              {greeting}
+            </T>
+            {/* The time of day (சிறுபொழுது) in the lead language; English leads with its own name and keeps the Tamil
+                one beside it. On the sky both are full ink, as the quieter inks would sink into it. The gap clears the
+                display face's descenders (the g in a name). */}
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, marginTop: 12 }}>
+              <Icon name={PERIOD_ICON[period]} size={18} color={c.ink} />
+              <T v="label" color={c.ink} numberOfLines={1} style={{ flexShrink: 1 }}>
+                {tamil ? p.ta : p.en}
+                {tamil ? null : `  ·  ${p.ta}`}
+              </T>
+            </View>
+          </View>
+        </Rise>
+      </View>
+      {/* The leaf lifts over the scene's foot. At night the lamp glows behind it. */}
+      <Rise i={1} style={{ paddingHorizontal: 20, zIndex: 1 }}>
+        <LampGlow width={width + 80} height={340} style={{ left: -60, top: -110 }} />
         <SmoothHeight bleed={10}>
           <Animated.View style={leafFade}>
             <KuralLeaf k={shownK} turned={turned} onPress={() => router.push({ pathname: '/kural/[n]', params: { n: String(shownK.n) } })} />
@@ -125,17 +166,21 @@ ${s.name.split(' ')[0]}` : tamil ? p.greetTa : p.greetEn}</T>
       </Rise>
       {/* The question and the one filled button come straight after the couplet's own actions; the ways elsewhere
           (another couplet by hand, a couplet for a feeling) wait under it. */}
-      <Rise i={4} style={{ margin: 20, marginTop: 24, borderRadius: R.lg, backgroundColor: c.surface, padding: 20, ...raised(c) }}>
-        <T v="label" color={c.ink3}>
-          {L.todayQ}
-        </T>
-        <LensQuestion k={k} />
-        <Button
-          label={mine ? L.keep : L.write}
-          icon="pen"
-          style={{ marginTop: 20 }}
-          onPress={() => router.push({ pathname: '/write', params: mine ? { kural: String(k.n), id: mine.id } : { kural: String(k.n) } })}
-        />
+      {/* The question on its couplet's part, in that part's silk. */}
+      <Rise i={4} style={{ margin: 20, marginTop: 24 }}>
+        <Silk part={part}>
+          <T v="label" color={c.silkLabel}>
+            {L.todayQ}
+          </T>
+          <LensQuestion k={k} silk />
+          <Button
+            label={mine ? L.keep : L.write}
+            icon="pen"
+            onSilk
+            style={{ marginTop: 20 }}
+            onPress={() => router.push({ pathname: '/write', params: mine ? { kural: String(k.n), id: mine.id } : { kural: String(k.n) } })}
+          />
+        </Silk>
       </Rise>
       <Rise i={5}>
         <LinkPills

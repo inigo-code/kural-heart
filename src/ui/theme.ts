@@ -1,5 +1,5 @@
-// Olai tokens, one for one with `.o` and `.o.night` in docs/canvas/project/olai.css. Change a colour there and here
-// together.
+// Lamp and silk tokens (DESIGN.md), one for one with `.o` and `.o.night` in docs/canvas/project/olai.css. Change a
+// colour there and here together. Paper by day, lamp-black at night, the three parts in deep silk.
 
 export type Colors = {
   bg: string;
@@ -12,8 +12,12 @@ export type Colors = {
   ink2: string;
   ink3: string;
   line: string;
+  /** Accent words and selected things. */
   primary: string;
   onPrimary: string;
+  /** The one filled button: ink by day, dawn amber at night (the icon's dawn), or the chosen accent. */
+  press: string;
+  onPress: string;
   primarySoft: string;
   onSoft: string;
   aram: string;
@@ -22,6 +26,12 @@ export type Colors = {
   aramSoft: string;
   porulSoft: string;
   inbamSoft: string;
+  /** The three parts as deep silk blocks, the same by day and at night, with cream text and gold-cream labels. */
+  aramSilk: string;
+  porulSilk: string;
+  inbamSilk: string;
+  onSilk: string;
+  silkLabel: string;
   heart: string;
   /** Heart red for words (a warning, a delete): the heart itself is too light for text, 4.1 to 1. */
   heartInk: string;
@@ -38,29 +48,35 @@ export type Colors = {
   isNight: boolean;
 };
 
+const SILK = { aramSilk: '#1F4D3A', porulSilk: '#24305E', inbamSilk: '#6B2232', onSilk: '#FBF1E2', silkLabel: '#E9D3A4' };
+
 const LEAF = { heart: '#D63B58', gold: '#C9A45C', leaf1: '#F3E7C6', leaf2: '#E7D4A2', leafInk: '#2B1E10', leafNote: '#563B17', leafRib: '#7A5A2E' };
 
 export const Ivory: Colors = {
-  bg: '#F6F2EA',
-  surface: '#FFFDF9',
-  surface2: '#EFE8DC',
-  surface3: '#E7DECF',
-  arch: '#EFE8DC',
-  ink: '#1E1A16',
-  ink2: '#564D44',
-  ink3: '#6B6156',
-  line: '#E0D4C1',
-  primary: '#B4492A',
-  onPrimary: '#FFF8F2',
-  // Strong enough to read as 'selected' on the ivory ground, not just a tint of it.
-  primarySoft: '#F1D2C1',
-  onSoft: '#6E2610',
+  bg: '#F7F1E6',
+  surface: '#FFFBF4',
+  surface2: '#EFE5D5',
+  surface3: '#E6DAC6',
+  arch: '#EFE5D5',
+  ink: '#1F1712',
+  ink2: '#5B4C40',
+  ink3: '#6E6052',
+  line: '#E4D6C2',
+  // Burnt dawn: 5.7 to 1 on the paper.
+  primary: '#9A4614',
+  onPrimary: '#FFF6EC',
+  press: '#1F1712',
+  onPress: '#FBF4E8',
+  // Strong enough to read as 'selected' on the paper, not just a tint of it.
+  primarySoft: '#F2DCC4',
+  onSoft: '#6A2E0A',
   aram: '#2F6B53',
   porul: '#3A4E86',
   inbam: '#A8475C',
   aramSoft: '#E1EDE6',
   porulSoft: '#E2E6F2',
   inbamSoft: '#F4E1E5',
+  ...SILK,
   ...LEAF,
   heartInk: '#B32E48',
   premium: '#C9A45C',
@@ -70,25 +86,29 @@ export const Ivory: Colors = {
 };
 
 export const Midnight: Colors = {
-  bg: '#14110F',
-  surface: '#1E1A17',
-  surface2: '#28231F',
-  surface3: '#332D28',
+  bg: '#150D0B',
+  surface: '#21150F',
+  surface2: '#2C1D16',
+  surface3: '#372519',
   arch: '#5A4334',
-  ink: '#F3ECE2',
-  ink2: '#CBC1B4',
-  ink3: '#A0958A',
-  line: '#352E28',
-  primary: '#E58A62',
-  onPrimary: '#2A140B',
-  primarySoft: '#4D2C1C',
-  onSoft: '#F8D2BE',
+  ink: '#F6EBDD',
+  ink2: '#D2C0AC',
+  ink3: '#A8957F',
+  line: '#3A2A21',
+  // Dawn amber, the lamp: 9 to 1 on lamp-black.
+  primary: '#F0A04B',
+  onPrimary: '#2A1208',
+  press: '#F0A04B',
+  onPress: '#2A1208',
+  primarySoft: '#4A2C12',
+  onSoft: '#FAD9AE',
   aram: '#7FC3A5',
   porul: '#9DB0E6',
   inbam: '#E79AAD',
   aramSoft: '#1F2C26',
   porulSoft: '#1F2433',
   inbamSoft: '#33222A',
+  ...SILK,
   ...LEAF,
   heartInk: '#EC6E86',
   premium: '#D9B873',
@@ -102,28 +122,30 @@ export const Midnight: Colors = {
   isNight: true,
 };
 
-/** The four accents a person can choose. Each keeps 4.5:1 contrast for its text on both grounds. */
+/** The four accents a person can choose. Each keeps 4.5:1 contrast for its text on both grounds. The default (Dawn)
+ * keeps the ink button by day; the others fill the button with their own colour. */
 export function withAccent(c: Colors, accent: string): Colors {
   const n = c.isNight;
   switch (accent) {
     case 'indigo':
       return n
-        ? { ...c, primary: '#9DB0E6', onPrimary: '#10162A', primarySoft: '#2C3A63', onSoft: '#DCE3FA' }
-        : { ...c, primary: '#3A4E86', onPrimary: '#F7F8FF', primarySoft: '#D3DAF0', onSoft: '#22305C' };
+        ? { ...c, primary: '#9DB0E6', onPrimary: '#10162A', press: '#9DB0E6', onPress: '#10162A', primarySoft: '#2C3A63', onSoft: '#DCE3FA' }
+        : { ...c, primary: '#3A4E86', onPrimary: '#F7F8FF', press: '#3A4E86', onPress: '#F7F8FF', primarySoft: '#D3DAF0', onSoft: '#22305C' };
     case 'green':
       return n
-        ? { ...c, primary: '#7FC3A5', onPrimary: '#0E1F18', primarySoft: '#21463A', onSoft: '#C9EBDA' }
-        : { ...c, primary: '#2F6B53', onPrimary: '#F4FBF7', primarySoft: '#CDE3D7', onSoft: '#1A4333' };
+        ? { ...c, primary: '#7FC3A5', onPrimary: '#0E1F18', press: '#7FC3A5', onPress: '#0E1F18', primarySoft: '#21463A', onSoft: '#C9EBDA' }
+        : { ...c, primary: '#2F6B53', onPrimary: '#F4FBF7', press: '#2F6B53', onPress: '#F4FBF7', primarySoft: '#CDE3D7', onSoft: '#1A4333' };
     case 'rose':
       return n
-        ? { ...c, primary: '#E79AAD', onPrimary: '#2A1118', primarySoft: '#55293A', onSoft: '#F8D5DE' }
-        : { ...c, primary: '#A8475C', onPrimary: '#FFF7F9', primarySoft: '#F0CFD7', onSoft: '#64202F' };
+        ? { ...c, primary: '#E79AAD', onPrimary: '#2A1118', press: '#E79AAD', onPress: '#2A1118', primarySoft: '#55293A', onSoft: '#F8D5DE' }
+        : { ...c, primary: '#A8475C', onPrimary: '#FFF7F9', press: '#A8475C', onPress: '#FFF7F9', primarySoft: '#F0CFD7', onSoft: '#64202F' };
     default:
       return c;
   }
 }
 
-export const ACCENT_SWATCH: Record<string, string> = { clay: '#B4492A', indigo: '#3A4E86', green: '#2F6B53', rose: '#A8475C' };
+// 'clay' is the stored id of the default accent, now called Dawn: the swatch shows its amber.
+export const ACCENT_SWATCH: Record<string, string> = { clay: '#D9782E', indigo: '#3A4E86', green: '#2F6B53', rose: '#A8475C' };
 
 /**
  * Three bundled families (all SIL OFL, licences in assets/licenses), cut into static fonts by tools/fonts/make_fonts.py

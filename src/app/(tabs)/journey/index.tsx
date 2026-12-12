@@ -1,7 +1,7 @@
 import { useMemo, useRef, useState } from 'react';
 import type { ComponentRef } from 'react';
 import Animated, { ZoomIn } from 'react-native-reanimated';
-import { Pressable, ScrollView, View } from 'react-native';
+import { Pressable, ScrollView, View, useWindowDimensions } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { currentThread } from '@/lib/actions';
@@ -17,7 +17,8 @@ import { Dialog, Rise, partColor, useScrollClamp } from '@/ui/common';
 import { ActionCard, raised, SectionLabel, T } from '@/ui/parts';
 import { useRouter } from 'expo-router';
 import { SealMedal } from '@/ui/seal';
-import { alpha } from '@/ui/theme';
+import { Scene } from '@/ui/scene';
+import { R, alpha } from '@/ui/theme';
 import { useToday, useUI } from '@/ui/ui';
 import { Valluvar } from '@/valluvar/Valluvar';
 
@@ -26,7 +27,12 @@ const DAY_EN = ['S', 'M', 'T', 'W', 'T', 'F', 'S'];
 const DAY_TA = ['ஞா', 'தி', 'செ', 'பு', 'வி', 'வெ', 'ச'];
 
 export default function JourneyScreen() {
-  const { c, L, tamil, type, tr, still } = useUI();
+  const { c, L, tamil, type, tr, still, period, scale } = useUI();
+  const { width, fontScale } = useWindowDimensions();
+  // With large text (the app's size times the phone's) the title takes the whole width, so no word breaks, and
+  // Valluvar walks below it.
+  const wide = scale * fontScale > 1.3;
+  const [headH, setHeadH] = useState(0);
   const router = useRouter();
   const s = useSettings();
   const insets = useSafeAreaInsets();
@@ -41,23 +47,40 @@ export default function JourneyScreen() {
   const chaptersWritten = useMemo(() => new Set(entries.map((e) => kural(e.kural).c)), [entries]);
   const since = s.startedOn ? `${parseDay(s.startedOn).getDate()} ${monthName(parseDay(s.startedOn).getMonth(), tamil)}` : null;
   return (
-    <ScrollView ref={scroll} {...clampProps} contentContainerStyle={{ paddingTop: insets.top + 12, paddingHorizontal: 16, paddingBottom: 28 }}>
-      <T v="display" style={{ marginLeft: 4 }}>
-        {L.journey}
-      </T>
-      {since ? (
-        <T v="label" color={c.ink3} style={{ marginLeft: 4 }}>
-          {L.since(since)}
-        </T>
-      ) : null}
-      <Rise i={0} style={{ marginTop: 16, borderRadius: 20, backgroundColor: c.surface, padding: 20, flexDirection: 'row', alignItems: 'center', ...raised(c) }}>
-        <View style={{ flex: 1 }}>
-          {/* The big number and the words under it are read as one line. */}
-          <View accessible accessibilityLabel={L.threadDays(thread.days)}>
-            <T v="display" style={{ fontSize: type.display.fontSize * 1.4, lineHeight: type.display.lineHeight * 1.3 }}>
-              {thread.days}
+    <ScrollView ref={scroll} {...clampProps} contentContainerStyle={{ paddingBottom: 28 }}>
+      {/* A short slice of the scene of the hour, edge to edge: the title on the sky, Valluvar walking on with you (or
+          celebrating, on a day you've written) on the hills. */}
+      <View onLayout={(e) => setHeadH(Math.ceil(e.nativeEvent.layout.height))} style={{ minHeight: insets.top + 196 }}>
+        {headH ? <Scene period={period} short width={width} height={headH} style={{ position: 'absolute', left: 0, top: 0 }} /> : null}
+        <View style={{ position: 'absolute', right: 8, bottom: 2 }}>
+          <Valluvar state={thread.writtenToday ? 'celebrating' : 'walking'} size={140} headroom={0.12} />
+        </View>
+        <View style={{ paddingTop: insets.top + 12, paddingLeft: 20, paddingBottom: wide ? 150 : 96, maxWidth: wide ? width - 20 : Math.max(220, width - 150) }}>
+          <T v="display">{L.journey}</T>
+          {since ? (
+            <T v="label" color={c.ink}>
+              {L.since(since)}
             </T>
-            <T v="bodyM" color={c.ink2}>
+          ) : null}
+        </View>
+      </View>
+      <View style={{ paddingHorizontal: 16 }}>
+      <Rise i={0} style={{ marginTop: 8, borderRadius: R.lg, backgroundColor: c.surface, padding: 20, ...raised(c) }}>
+        <View>
+          {/* The thread's days, each figure on its own tile, and the words beside them: read as one line. */}
+          <View accessible accessibilityLabel={L.threadDays(thread.days)} style={{ flexDirection: 'row', alignItems: 'center', gap: 14, flexWrap: 'wrap' }}>
+            <View style={{ flexDirection: 'row', gap: 6 }}>
+              {String(thread.days)
+                .split('')
+                .map((d, i) => (
+                  <View key={i} style={{ minWidth: 46 * Math.min(1.6, type.display.fontSize / 34), paddingHorizontal: 6, borderRadius: R.sm, backgroundColor: c.surface2, alignItems: 'center', justifyContent: 'center', ...raised(c) }}>
+                    <T v="display" style={{ fontSize: type.display.fontSize * 1.1, lineHeight: type.display.lineHeight * 1.25 }}>
+                      {d}
+                    </T>
+                  </View>
+                ))}
+            </View>
+            <T v="bodyM" color={c.ink2} style={{ flexShrink: 1, minWidth: 120 }}>
               {L.threadUnit(thread.days)}
             </T>
           </View>
@@ -84,8 +107,6 @@ export default function JourneyScreen() {
             {L.restNote}
           </T>
         </View>
-        {/* On a day you've written he celebrates; otherwise he walks on with you. */}
-        <Valluvar state={thread.writtenToday ? 'celebrating' : 'walking'} size={150} headroom={0.12} />
       </Rise>
       <Rise i={1}>
         <ActionCard
@@ -147,6 +168,7 @@ export default function JourneyScreen() {
             </Animated.View>
           );
         })}
+      </View>
       </View>
       <SealDialog seal={openSeal} onClose={() => setOpenSeal(null)} />
     </ScrollView>

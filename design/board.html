@@ -1,0 +1,127 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Kural Heart: the board of 36</title>
+<style>
+  :root { color-scheme: light; --ink:#1b1b1b; --mid:#5d5d5d; --line:#dedbd5; --bg:#f4f3f0; }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--ink);
+         font: 16px/1.5 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+  .top { max-width: 1480px; margin: 0 auto; padding: 40px 28px 8px; display: grid;
+         grid-template-columns: minmax(0, 1fr) 220px; gap: 32px; align-items: start; }
+  h1 { font-size: 34px; line-height: 1.15; margin: 0 0 12px; letter-spacing: -0.01em; }
+  .top p { margin: 0 0 10px; max-width: 70ch; color: #333; }
+  .problem { border-left: 3px solid var(--ink); padding: 4px 0 4px 14px; font-weight: 600; }
+  .rules { font-size: 14px; color: var(--mid); }
+  .now { margin: 0; text-align: center; font-size: 13px; color: var(--mid); }
+  .now img { width: 100%; border-radius: 12px; border: 1px solid var(--line); display: block; margin-bottom: 6px; }
+  section { max-width: 1480px; margin: 0 auto; padding: 28px 28px 8px; }
+  section header { position: sticky; top: 0; z-index: 2; background: var(--bg); padding: 12px 0 10px;
+                   border-bottom: 1px solid var(--line); margin-bottom: 18px; }
+  h2 { margin: 0; font-size: 24px; }
+  h2 span { font-variant-numeric: tabular-nums; color: var(--mid); font-weight: 500; margin-right: 6px; }
+  section header p { margin: 2px 0 0; color: var(--mid); max-width: 90ch; }
+  .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 22px; }
+  figure { margin: 0; position: relative; background: #fff; border: 1px solid var(--line); border-radius: 14px;
+           overflow: hidden; }
+  .pic { display: block; aspect-ratio: 4 / 3; background: #e9e7e2; cursor: zoom-in; }
+  .pic img { width: 100%; height: 100%; object-fit: contain; display: block; }
+  .num { position: absolute; top: 10px; left: 10px; min-width: 52px; height: 52px; padding: 0 10px;
+         border-radius: 26px; background: #111; color: #fff; font-size: 26px; font-weight: 700;
+         display: flex; align-items: center; justify-content: center; font-variant-numeric: tabular-nums;
+         box-shadow: 0 1px 0 rgba(255,255,255,.4); }
+  figcaption { padding: 10px 14px 12px; font-size: 14px; display: grid; gap: 2px; }
+  figcaption strong { font-weight: 600; }
+  figcaption a { color: var(--mid); text-decoration: none; }
+  figcaption a:hover { text-decoration: underline; }
+  .ask { max-width: 1480px; margin: 20px auto 80px; padding: 24px 28px; }
+  .ask div { background: #111; color: #fff; border-radius: 16px; padding: 24px 28px; font-size: 20px; }
+  .ask small { display: block; color: #bbb; font-size: 14px; margin-top: 8px; }
+  #box { position: fixed; inset: 0; background: rgba(10,10,10,.92); display: none; align-items: center;
+         justify-content: center; z-index: 9; cursor: zoom-out; padding: 20px; }
+  #box.on { display: flex; }
+  #box img { max-width: 100%; max-height: 100%; object-fit: contain; }
+  #box b { position: absolute; top: 18px; left: 22px; color: #fff; font-size: 40px; }
+  @media (max-width: 760px) { .top { grid-template-columns: 1fr; } .now { max-width: 220px; } }
+</style>
+</head>
+<body>
+<div class="top">
+  <div>
+    <h1>Kural Heart: 36 designs, four looks</h1>
+    <p class="problem">The problem: Kural Heart looks like a tidy cream journal template. The Thirukkural and its Tamil
+      voice sit inside a common card-and-serif app instead of giving the app its look.</p>
+    <p>Narrowed from about 560 references: 440 Dribbble shots from 13 searches (journal, diary, reflection, daily quote,
+      poetry, Bible, Quran, meditation, stoic, Tamil, Indian), about 200 Google Play apps (Thirukkural, Tamil, journal,
+      Gita and quote apps) and Uizze. Mobbin was not connected; Threads needs your own sign-in.</p>
+    <p class="rules">Judge the app screens, not the poster around the phone. Whatever you pick, these stay: Valluvar in
+      white with the gold border and no religious mark, couplets left-aligned on two lines, heart red only for hearts, a
+      journal that looks like a journal, Tamil touches kept light. The religious apps here are for their colour, type
+      and layout only, never their symbols.</p>
+    <p class="rules">Click a picture to see it full size; the line under it opens the original.</p>
+  </div>
+  <figure class="now"><img src="refs/board/t/now.jpg" alt="Kural Heart today">Kural Heart today, for comparison</figure>
+</div>
+<section><header><h2><span>1&ndash;9</span> Paper and ink</h2><p>Cream or white paper, a serif for reading, black ink with one red or rust mark, thin rules and a lot of space. The journal as a printed book.</p></header><div class="grid">
+<figure id="n1"><a class="pic" href="refs/board/01.png" data-full="refs/board/01.png"><img loading="lazy" src="refs/board/t/01.jpg" alt="Margin, a journaling app"></a><b class="num">1</b><figcaption><strong>Margin, a journaling app</strong><a href="https://dribbble.com/shots/27660287" target="_blank" rel="noopener">Dribbble &middot; @sleek-design &middot; 2.9k likes</a></figcaption></figure>
+<figure id="n2"><a class="pic" href="refs/board/02.png" data-full="refs/board/02.png"><img loading="lazy" src="refs/board/t/02.jpg" alt="Poetry app design"></a><b class="num">2</b><figcaption><strong>Poetry app design</strong><a href="https://dribbble.com/shots/26063160" target="_blank" rel="noopener">Dribbble &middot; @milansisotiya &middot; 294 likes</a></figcaption></figure>
+<figure id="n3"><a class="pic" href="refs/board/03.jpg" data-full="refs/board/03.jpg"><img loading="lazy" src="refs/board/t/03.jpg" alt="Engraved, a Bible and prayer app"></a><b class="num">3</b><figcaption><strong>Engraved, a Bible and prayer app</strong><a href="https://dribbble.com/shots/27879257" target="_blank" rel="noopener">Dribbble &middot; @migambi-global &middot; 203 likes</a></figcaption></figure>
+<figure id="n4"><a class="pic" href="refs/board/04.jpeg" data-full="refs/board/04.jpeg"><img loading="lazy" src="refs/board/t/04.jpg" alt="First Light, a Bible app (light and dark)"></a><b class="num">4</b><figcaption><strong>First Light, a Bible app (light and dark)</strong><a href="https://dribbble.com/shots/27652542" target="_blank" rel="noopener">Dribbble &middot; @obunadikechinelo &middot; 648 likes</a></figcaption></figure>
+<figure id="n5"><a class="pic" href="refs/board/05.png" data-full="refs/board/05.png"><img loading="lazy" src="refs/board/t/05.jpg" alt="Nautilus, a naturalist journal"></a><b class="num">5</b><figcaption><strong>Nautilus, a naturalist journal</strong><a href="https://dribbble.com/shots/27157920" target="_blank" rel="noopener">Dribbble &middot; @Yana_Budnik &middot; 7.3k likes</a></figcaption></figure>
+<figure id="n6"><a class="pic" href="refs/board/06.png" data-full="refs/board/06.png"><img loading="lazy" src="refs/board/t/06.jpg" alt="Fieldnotes, a photo diary"></a><b class="num">6</b><figcaption><strong>Fieldnotes, a photo diary</strong><a href="https://dribbble.com/shots/27904394" target="_blank" rel="noopener">Dribbble &middot; @anastasiya-kuratni &middot; 249 likes</a></figcaption></figure>
+<figure id="n7"><a class="pic" href="refs/board/07.png" data-full="refs/board/07.png"><img loading="lazy" src="refs/board/t/07.jpg" alt="A poetry app with a red seal"></a><b class="num">7</b><figcaption><strong>A poetry app with a red seal</strong><a href="https://dribbble.com/shots/6280913" target="_blank" rel="noopener">Dribbble &middot; @insonmay &middot; 5.1k likes</a></figcaption></figure>
+<figure id="n8"><a class="pic" href="refs/board/08.png" data-full="refs/board/08.png"><img loading="lazy" src="refs/board/t/08.jpg" alt="An ancient poetry app"></a><b class="num">8</b><figcaption><strong>An ancient poetry app</strong><a href="https://dribbble.com/shots/15762610" target="_blank" rel="noopener">Dribbble &middot; @chaoyang1903 &middot; 137 likes</a></figcaption></figure>
+<figure id="n9"><a class="pic" href="refs/board/09.webp" data-full="refs/board/09.webp"><img loading="lazy" src="refs/board/t/09.jpg" alt="Thirukkural Daily"></a><b class="num">9</b><figcaption><strong>Thirukkural Daily</strong><a href="https://play.google.com/store/apps/details?id=com.nathan.thirukkuraldaily" target="_blank" rel="noopener">Google Play &middot; com.nathan.thirukkuraldaily</a></figcaption></figure>
+</div></section>
+<section><header><h2><span>10&ndash;18</span> Lamp at night</h2><p>Dark brown-black or deep night, the words lit warm like a single lamp: amber, gold and ivory on dark. Calm and close.</p></header><div class="grid">
+<figure id="n10"><a class="pic" href="refs/board/10.png" data-full="refs/board/10.png"><img loading="lazy" src="refs/board/t/10.jpg" alt="Emberly, a reflection journal"></a><b class="num">10</b><figcaption><strong>Emberly, a reflection journal</strong><a href="https://dribbble.com/shots/27710262" target="_blank" rel="noopener">Dribbble &middot; @kyzh-studio &middot; 1k likes</a></figcaption></figure>
+<figure id="n11"><a class="pic" href="refs/board/11.png" data-full="refs/board/11.png"><img loading="lazy" src="refs/board/t/11.jpg" alt="Afterlight, a mindful reflection app"></a><b class="num">11</b><figcaption><strong>Afterlight, a mindful reflection app</strong><a href="https://dribbble.com/shots/27486658" target="_blank" rel="noopener">Dribbble &middot; @krvchnkk &middot; 117 likes</a></figcaption></figure>
+<figure id="n12"><a class="pic" href="refs/board/12.jpg" data-full="refs/board/12.jpg"><img loading="lazy" src="refs/board/t/12.jpg" alt="Mirror Within, a reflection app"></a><b class="num">12</b><figcaption><strong>Mirror Within, a reflection app</strong><a href="https://dribbble.com/shots/26003734" target="_blank" rel="noopener">Dribbble &middot; @nikitos_010 &middot; 726 likes</a></figcaption></figure>
+<figure id="n13"><a class="pic" href="refs/board/13.png" data-full="refs/board/13.png"><img loading="lazy" src="refs/board/t/13.jpg" alt="Kottagai, Tamil cinema streaming"></a><b class="num">13</b><figcaption><strong>Kottagai, Tamil cinema streaming</strong><a href="https://dribbble.com/shots/27826162" target="_blank" rel="noopener">Dribbble &middot; @mrmusictouch &middot; 117 likes</a></figcaption></figure>
+<figure id="n14"><a class="pic" href="refs/board/14.png" data-full="refs/board/14.png"><img loading="lazy" src="refs/board/t/14.jpg" alt="Quran Pro onboarding"></a><b class="num">14</b><figcaption><strong>Quran Pro onboarding</strong><a href="https://dribbble.com/shots/27943719" target="_blank" rel="noopener">Dribbble &middot; @NikitaProkofyev &middot; 1.8k likes</a></figcaption></figure>
+<figure id="n15"><a class="pic" href="refs/board/15.png" data-full="refs/board/15.png"><img loading="lazy" src="refs/board/t/15.jpg" alt="A Brighter Tomorrow Through Tamil"></a><b class="num">15</b><figcaption><strong>A Brighter Tomorrow Through Tamil</strong><a href="https://dribbble.com/shots/27750004" target="_blank" rel="noopener">Dribbble &middot; @Mathanraj &middot; 244 likes</a></figcaption></figure>
+<figure id="n16"><a class="pic" href="refs/board/16.webp" data-full="refs/board/16.webp"><img loading="lazy" src="refs/board/t/16.jpg" alt="KuralVerse, daily Thirukkural"></a><b class="num">16</b><figcaption><strong>KuralVerse, daily Thirukkural</strong><a href="https://play.google.com/store/apps/details?id=com.kuralverse.kuralverse" target="_blank" rel="noopener">Google Play &middot; com.kuralverse.kuralverse</a></figcaption></figure>
+<figure id="n17"><a class="pic" href="refs/board/17.webp" data-full="refs/board/17.webp"><img loading="lazy" src="refs/board/t/17.jpg" alt="Steady, Bhagavad Gita daily"></a><b class="num">17</b><figcaption><strong>Steady, Bhagavad Gita daily</strong><a href="https://play.google.com/store/apps/details?id=org.livegita.twa" target="_blank" rel="noopener">Google Play &middot; org.livegita.twa</a></figcaption></figure>
+<figure id="n18"><a class="pic" href="refs/board/18.jpg" data-full="refs/board/18.jpg"><img loading="lazy" src="refs/board/t/18.jpg" alt="Serenity, a meditation app"></a><b class="num">18</b><figcaption><strong>Serenity, a meditation app</strong><a href="https://dribbble.com/shots/27201897" target="_blank" rel="noopener">Dribbble &middot; @Fireart-d &middot; 31.3k likes</a></figcaption></figure>
+</div></section>
+<section><header><h2><span>19&ndash;27</span> Deep colour</h2><p>Whole screens in one deep, rich colour (forest green, night blue, oxblood red), light serif type on it, arches and big colour blocks.</p></header><div class="grid">
+<figure id="n19"><a class="pic" href="refs/board/19.png" data-full="refs/board/19.png"><img loading="lazy" src="refs/board/t/19.jpg" alt="Thankful, a gratitude journal"></a><b class="num">19</b><figcaption><strong>Thankful, a gratitude journal</strong><a href="https://dribbble.com/shots/27442103" target="_blank" rel="noopener">Dribbble &middot; @moken-digital &middot; 650 likes</a></figcaption></figure>
+<figure id="n20"><a class="pic" href="refs/board/20.png" data-full="refs/board/20.png"><img loading="lazy" src="refs/board/t/20.jpg" alt="Quran app onboarding"></a><b class="num">20</b><figcaption><strong>Quran app onboarding</strong><a href="https://dribbble.com/shots/27041454" target="_blank" rel="noopener">Dribbble &middot; @kitesdesign &middot; 23.8k likes</a></figcaption></figure>
+<figure id="n21"><a class="pic" href="refs/board/21.png" data-full="refs/board/21.png"><img loading="lazy" src="refs/board/t/21.jpg" alt="Vayora, meditation and wellness"></a><b class="num">21</b><figcaption><strong>Vayora, meditation and wellness</strong><a href="https://dribbble.com/shots/25650351" target="_blank" rel="noopener">Dribbble &middot; @odamastudio &middot; 59.4k likes</a></figcaption></figure>
+<figure id="n22"><a class="pic" href="refs/board/22.png" data-full="refs/board/22.png"><img loading="lazy" src="refs/board/t/22.jpg" alt="O Me! O Life!, a poetry app"></a><b class="num">22</b><figcaption><strong>O Me! O Life!, a poetry app</strong><a href="https://dribbble.com/shots/5614027" target="_blank" rel="noopener">Dribbble &middot; @aaraalto &middot; 6.6k likes</a></figcaption></figure>
+<figure id="n23"><a class="pic" href="refs/board/23.png" data-full="refs/board/23.png"><img loading="lazy" src="refs/board/t/23.jpg" alt="Poetry app concept"></a><b class="num">23</b><figcaption><strong>Poetry app concept</strong><a href="https://dribbble.com/shots/26099305" target="_blank" rel="noopener">Dribbble &middot; @zalak_patel77 &middot; 834 likes</a></figcaption></figure>
+<figure id="n24"><a class="pic" href="refs/board/24.png" data-full="refs/board/24.png"><img loading="lazy" src="refs/board/t/24.jpg" alt="Sura, a Quran app"></a><b class="num">24</b><figcaption><strong>Sura, a Quran app</strong><a href="https://dribbble.com/shots/27196352" target="_blank" rel="noopener">Dribbble &middot; @shadhin_lablu &middot; 19.3k likes</a></figcaption></figure>
+<figure id="n25"><a class="pic" href="refs/board/25.gif" data-full="refs/board/25.gif"><img loading="lazy" src="refs/board/t/25.jpg" alt="Stoic Wisdom"></a><b class="num">25</b><figcaption><strong>Stoic Wisdom</strong><a href="https://dribbble.com/shots/12325792" target="_blank" rel="noopener">Dribbble &middot; @tomaszkwiecien &middot; 3.4k likes</a></figcaption></figure>
+<figure id="n26"><a class="pic" href="refs/board/26.png" data-full="refs/board/26.png"><img loading="lazy" src="refs/board/t/26.jpg" alt="Indian wedding planning app"></a><b class="num">26</b><figcaption><strong>Indian wedding planning app</strong><a href="https://dribbble.com/shots/19561375" target="_blank" rel="noopener">Dribbble &middot; @NickelfoxStudio &middot; 68.1k likes</a></figcaption></figure>
+<figure id="n27"><a class="pic" href="refs/board/27.webp" data-full="refs/board/27.webp"><img loading="lazy" src="refs/board/t/27.jpg" alt="My Gita"></a><b class="num">27</b><figcaption><strong>My Gita</strong><a href="https://play.google.com/store/apps/details?id=app.mygita" target="_blank" rel="noopener">Google Play &middot; app.mygita</a></figcaption></figure>
+</div></section>
+<section><header><h2><span>28&ndash;36</span> Painted and drawn</h2><p>A painted scene or a drawing carries the mood: landscapes and skies, line drawings, soft illustration behind the words.</p></header><div class="grid">
+<figure id="n28"><a class="pic" href="refs/board/28.png" data-full="refs/board/28.png"><img loading="lazy" src="refs/board/t/28.jpg" alt="Reflect, mindfulness journaling"></a><b class="num">28</b><figcaption><strong>Reflect, mindfulness journaling</strong><a href="https://dribbble.com/shots/27324167" target="_blank" rel="noopener">Dribbble &middot; @paperpillar &middot; 44.8k likes</a></figcaption></figure>
+<figure id="n29"><a class="pic" href="refs/board/29.jpg" data-full="refs/board/29.jpg"><img loading="lazy" src="refs/board/t/29.jpg" alt="Stoic reading"></a><b class="num">29</b><figcaption><strong>Stoic reading</strong><a href="https://dribbble.com/shots/26672383" target="_blank" rel="noopener">Dribbble &middot; @rokasaleliunas &middot; 3.5k likes</a></figcaption></figure>
+<figure id="n30"><a class="pic" href="refs/board/30.jpg" data-full="refs/board/30.jpg"><img loading="lazy" src="refs/board/t/30.jpg" alt="Meditation and wellness app"></a><b class="num">30</b><figcaption><strong>Meditation and wellness app</strong><a href="https://dribbble.com/shots/27803101" target="_blank" rel="noopener">Dribbble &middot; @design_monks &middot; 10.4k likes</a></figcaption></figure>
+<figure id="n31"><a class="pic" href="refs/board/31.png" data-full="refs/board/31.png"><img loading="lazy" src="refs/board/t/31.jpg" alt="Quote of the Day"></a><b class="num">31</b><figcaption><strong>Quote of the Day</strong><a href="https://dribbble.com/shots/26679411" target="_blank" rel="noopener">Dribbble &middot; @Piatyhorets &middot; 350 likes</a></figcaption></figure>
+<figure id="n32"><a class="pic" href="refs/board/32.png" data-full="refs/board/32.png"><img loading="lazy" src="refs/board/t/32.jpg" alt="Quote app"></a><b class="num">32</b><figcaption><strong>Quote app</strong><a href="https://dribbble.com/shots/16429359" target="_blank" rel="noopener">Dribbble &middot; @M_Rasit &middot; 11.4k likes</a></figcaption></figure>
+<figure id="n33"><a class="pic" href="refs/board/33.png" data-full="refs/board/33.png"><img loading="lazy" src="refs/board/t/33.jpg" alt="Faith app, daily devotionals"></a><b class="num">33</b><figcaption><strong>Faith app, daily devotionals</strong><a href="https://dribbble.com/shots/27644204" target="_blank" rel="noopener">Dribbble &middot; @Bohomiahkov &middot; 1.8k likes</a></figcaption></figure>
+<figure id="n34"><a class="pic" href="refs/board/34.webp" data-full="refs/board/34.webp"><img loading="lazy" src="refs/board/t/34.jpg" alt="Medito, Explore"></a><b class="num">34</b><figcaption><strong>Medito, Explore</strong><a href="https://uizze.com/packs/1b8e6565-16f6-4eb1-9a58-7700ac2ac551" target="_blank" rel="noopener">Uizze &middot; Medito (iOS)</a></figcaption></figure>
+<figure id="n35"><a class="pic" href="refs/board/35.png" data-full="refs/board/35.png"><img loading="lazy" src="refs/board/t/35.jpg" alt="Stillo, guided meditation"></a><b class="num">35</b><figcaption><strong>Stillo, guided meditation</strong><a href="https://dribbble.com/shots/27189362" target="_blank" rel="noopener">Dribbble &middot; @Orely &middot; 13.6k likes</a></figcaption></figure>
+<figure id="n36"><a class="pic" href="refs/board/36.png" data-full="refs/board/36.png"><img loading="lazy" src="refs/board/t/36.jpg" alt="freud, mental health journal"></a><b class="num">36</b><figcaption><strong>freud, mental health journal</strong><a href="https://dribbble.com/shots/25513376" target="_blank" rel="noopener">Dribbble &middot; @strangehelix &middot; 52.8k likes</a></figcaption></figure>
+</div></section>
+<div class="ask"><div>Which numbers do you like, and what is it about them: the colour, the type, the layout or the mood?
+  <small>Answer with a list of numbers, such as 3, 7, 12, 30. Picks from different groups are normal: the look comes
+  from what your picks share.</small></div></div>
+<div id="box"><b></b><img alt=""></div>
+<script>
+  const box = document.getElementById('box');
+  document.querySelectorAll('.pic').forEach(a => a.addEventListener('click', e => {
+    e.preventDefault();
+    box.querySelector('img').src = a.dataset.full;
+    box.querySelector('b').textContent = a.parentElement.querySelector('.num').textContent;
+    box.classList.add('on');
+  }));
+  box.addEventListener('click', () => box.classList.remove('on'));
+  addEventListener('keydown', e => { if (e.key === 'Escape') box.classList.remove('on'); });
+</script>
+</body>
+</html>

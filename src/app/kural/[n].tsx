@@ -7,7 +7,7 @@ import { useJournal } from '@/lib/journal';
 import { chapterOf, english, kural } from '@/lib/pack';
 import { markRead, toggleSaved, useSettings } from '@/lib/settings';
 import { readAloud, stopReading, useSpeaker, voiceSettings } from '@/lib/speak';
-import { ActionRow, EntryCard, LensQuestion, MUVA_BY, WisdomNote, kuralRef, partColor } from '@/ui/common';
+import { ActionRow, ChapterSilk, EntryCard, LensQuestion, MUVA_BY, WisdomNote } from '@/ui/common';
 import { CoupletText, Leaf, LeafNote, Pronounce } from '@/ui/leaf';
 import { Button, Note, Page, SectionLabel, StarButton, T, TextLink } from '@/ui/parts';
 import { F } from '@/ui/theme';
@@ -36,14 +36,12 @@ export default function KuralScreen() {
     <Page
       title={tr(`Kural ${n}`, `குறள் ${n}`)}
       actions={<StarButton disc on={saved} label={saved ? tr('Remove from saved', 'சேமிப்பிலிருந்து நீக்கு') : tr('Save', 'சேமி')} onPress={() => toggleSaved(n)} />}>
-      <T v="label" color={partColor(ch.part, c)}>
-        {kuralRef(k, tamil)}
-      </T>
-      <View style={{ height: 12 }} />
-      <Leaf>
+      {/* The chapter in its part's silk, and the leaf lying over its foot. */}
+      <ChapterSilk ch={ch} room={36} style={{ marginTop: 4 }} />
+      <Leaf style={{ marginTop: -40, marginHorizontal: 8 }}>
         <CoupletText a={k.a} b={k.b} max={28} />
         <Pronounce a={k.a} b={k.b} />
-        <LeafNote>{ch.ta}</LeafNote>
+        <LeafNote>{tr(`Kural ${n} · ${n - (ch.n - 1) * 10} of 10`, `குறள் ${n} · 10-இல் ${n - (ch.n - 1) * 10}`)}</LeafNote>
       </Leaf>
       <View style={{ marginHorizontal: -20, marginTop: 18 }}>
         <ActionRow

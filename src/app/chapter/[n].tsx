@@ -1,17 +1,16 @@
 import { useLocalSearchParams, useRouter } from 'expo-router';
-import { FlatList, Text, View } from 'react-native';
+import { FlatList, View } from 'react-native';
 
-import { PARTS, chapter, chapterKurals } from '@/lib/pack';
-import { partColor } from '@/ui/common';
+import { chapter, chapterKurals } from '@/lib/pack';
+import { ChapterSilk } from '@/ui/common';
 import { KuralRow } from '@/ui/kuralRow';
-import { Page, T, TextLink } from '@/ui/parts';
-import { tamilSerif } from '@/ui/theme';
+import { Page, TextLink } from '@/ui/parts';
 import { useUI } from '@/ui/ui';
 
 export default function ChapterScreen() {
   const { n: raw } = useLocalSearchParams<{ n: string }>();
   const n = Math.min(133, Math.max(1, Number(raw) || 1));
-  const { c, tr, tamil, type } = useUI();
+  const { tr } = useUI();
   const router = useRouter();
   const ch = chapter(n);
   return (
@@ -21,12 +20,7 @@ export default function ChapterScreen() {
         data={chapterKurals(n)}
         keyExtractor={(k) => String(k.n)}
         ListHeaderComponent={
-          <View style={{ paddingHorizontal: 20, paddingBottom: 12 }}>
-            <Text style={[tamilSerif(type.display.fontSize * 0.9), { color: c.ink }]}>{ch.ta}</Text>
-            <T v="label" color={partColor(ch.part, c)}>
-              {`${ch.en} · ${tamil ? PARTS[ch.part].ta : PARTS[ch.part].en}`}
-            </T>
-          </View>
+          <ChapterSilk ch={ch} style={{ marginHorizontal: 16, marginTop: 4, marginBottom: 12 }} />
         }
         renderItem={({ item }) => <KuralRow k={item} inChapter />}
         contentContainerStyle={{ paddingBottom: 16 }}

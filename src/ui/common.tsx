@@ -9,8 +9,8 @@ import { scheduleOnRN } from 'react-native-worklets';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { dayOf, longDate } from '@/lib/dates';
-import { chapterOf, english, questionFor } from '@/lib/pack';
-import type { Kural, Part } from '@/lib/pack';
+import { PARTS, chapterOf, english, questionFor } from '@/lib/pack';
+import type { Chapter, Kural, Part } from '@/lib/pack';
 import { photoUri } from '@/lib/photos';
 import { setSettings, useSettings } from '@/lib/settings';
 import type { Entry, Weather } from '@/lib/types';
@@ -19,9 +19,9 @@ import type { ValluvarState } from '@/valluvar/Valluvar';
 
 import { SikkuThreshold } from './kolam';
 import { CoupletText, Leaf, LeafNote, Pronounce } from './leaf';
-import { Icon, T, TextLink, raised, starInk, timeLabel } from './parts';
+import { Icon, Silk, T, TextLink, raised, starInk, timeLabel } from './parts';
 import type { IconName } from './parts';
-import { F, R, alpha } from './theme';
+import { F, R, alpha, tamilSerif } from './theme';
 import type { Colors } from './theme';
 import { useUI } from './ui';
 
@@ -339,16 +339,19 @@ export function WisdomNote({ k, style }: { k: Kural; style?: StyleProp<ViewStyle
  * The three ways into a couplet (Mind, Speech, Action) and the chapter's question for the one chosen. The choice is
  * remembered, so the page you write opens on the same question.
  */
-export function LensQuestion({ k }: { k: Kural }) {
-  const { tamil } = useUI();
+/** On silk the English question is a sentence in Literata italic (Lamp and silk; the Tamil keeps its serif). */
+export const silkItalic = { fontFamily: F.serifItalic } as const;
+
+export function LensQuestion({ k, silk }: { k: Kural; silk?: boolean }) {
+  const { c, tamil } = useUI();
   const lens = useSettings().lastLens;
   const [question, fade] = useCrossfade(questionText(k, lens, tamil));
   return (
     <>
-      <LensChips value={lens} onChange={(i) => setSettings({ lastLens: i })} style={{ marginTop: 12 }} />
+      <LensChips value={lens} onChange={(i) => setSettings({ lastLens: i })} silk={silk} style={{ marginTop: 12 }} />
       <SmoothHeight>
         <Animated.View style={fade}>
-          <T v="question" style={{ marginTop: 16 }}>
+          <T v="question" color={silk ? c.onSilk : undefined} style={[{ marginTop: 16 }, silk && !tamil ? silkItalic : null]}>
             {question}
           </T>
         </Animated.View>
@@ -362,7 +365,7 @@ export function LensQuestion({ k }: { k: Kural }) {
  * thing in both places. The chosen one is soft, not filled, so the screen's one filled button stays the way on.
  * 40dp tall with 4dp of slop, so each takes a 48dp touch.
  */
-export function LensChips({ value, onChange, style }: { value: number; onChange: (i: number) => void; style?: StyleProp<ViewStyle> }) {
+export function LensChips({ value, onChange, silk, style }: { value: number; onChange: (i: number) => void; silk?: boolean; style?: StyleProp<ViewStyle> }) {
   const { c, L } = useUI();
   return (
     <View style={[{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }, style]}>
@@ -377,18 +380,83 @@ export function LensChips({ value, onChange, style }: { value: number; onChange:
             accessibilityState={{ selected: on }}
             style={({ pressed }) => ({
               borderRadius: R.sm,
-              backgroundColor: on ? c.primarySoft : pressed ? c.surface3 : c.surface2,
+              // On silk: a faint cream wash, and cream filled when chosen.
+              backgroundColor: silk ? (on ? c.onSilk : alpha(c.onSilk, pressed ? 0.2 : 0.12)) : on ? c.primarySoft : pressed ? c.surface3 : c.surface2,
               minHeight: 40,
               paddingHorizontal: 16,
               justifyContent: 'center',
             })}>
-            <T v="label" color={on ? c.onSoft : c.ink2}>
+            <T v="label" color={silk ? (on ? (c.isNight ? c.bg : c.ink) : c.silkLabel) : on ? c.onSoft : c.ink2}>
               {name}
             </T>
           </Pressable>
         );
       })}
     </View>
+  );
+}
+
+/**
+ * A title that never breaks mid-word: its longest word is measured unseen and the whole title shrinks (to [floor] at
+ * most) when that word would not fit the width it has, as a long Tamil name on a small phone or with large text.
+ * [look] gives the text's style at a size; [most] is its maxFontSizeMultiplier. Give it a key when [text] changes.
+ */
+export function FitTitle({ text, size, look, most, floor = 0.6, style }: { text: string; size: number; look: (size: number) => StyleProp<TextStyle>; most?: number; floor?: number; style?: StyleProp<ViewStyle> }) {
+  const [box, setBox] = useState(0);
+  const [words, setWords] = useState<number[]>([]);
+  const parts = text.split(/\s+/);
+  const widest = Math.max(0, ...words);
+  const fit = box && widest > box * 0.96 ? Math.max(floor, (box * 0.96) / widest) : 1;
+  return (
+    <View onLayout={(e) => setBox(Math.floor(e.nativeEvent.layout.width))} style={style}>
+      {/* Wider than the screen, so a word that would not fit still measures its whole width. */}
+      <View pointerEvents="none" accessibilityElementsHidden importantForAccessibility="no-hide-descendants" style={{ position: 'absolute', left: 0, top: 0, width: 2000, opacity: 0, alignItems: 'flex-start' }}>
+        {parts.map((w, i) => (
+          <Text
+            key={i}
+            numberOfLines={1}
+            maxFontSizeMultiplier={most}
+            onLayout={(e) => {
+              const wd = Math.ceil(e.nativeEvent.layout.width);
+              setWords((ws) => (ws[i] === wd ? ws : Object.assign([...ws], { [i]: wd })));
+            }}
+            style={look(size)}
+          >
+            {w}
+          </Text>
+        ))}
+      </View>
+      <Text maxFontSizeMultiplier={most} style={look(size * fit)}>
+        {text}
+      </Text>
+    </View>
+  );
+}
+
+/**
+ * The top of a kural or chapter page (DESIGN.md): the chapter in its part's silk, its Tamil name set large, the English
+ * name under it in English, and the part and chapter number above. [room] leaves space at the foot for the leaf to
+ * lie over it.
+ */
+export function ChapterSilk({ ch, room = 0, style }: { ch: Chapter; room?: number; style?: StyleProp<ViewStyle> }) {
+  const { c, tamil, scale } = useUI();
+  // The chapter's name is a title: it grows with the text size (the app's and the phone's) up to 1.3x, and stays
+  // larger than the reading text.
+  return (
+    <Silk part={ch.part} style={[{ paddingTop: 18, paddingBottom: 20 + room }, style]}>
+      <T v="label" color={c.silkLabel}>
+        {tamil ? `${PARTS[ch.part].ta} · அதிகாரம் ${ch.n}` : `${PARTS[ch.part].en} · ${PARTS[ch.part].ta} · Chapter ${ch.n}`}
+      </T>
+      <FitTitle
+        key={ch.n}
+        text={ch.ta}
+        size={34 * Math.min(scale, 1.3)}
+        most={1.3 / Math.min(scale, 1.3)}
+        look={(size) => [tamilSerif(Math.round(size)), { fontFamily: F.serifTamilBold, color: c.onSilk }]}
+        style={{ marginTop: 6 }}
+      />
+      {tamil ? null : <Text style={{ fontFamily: F.serifItalic, fontSize: 16 * scale, lineHeight: Math.round(23 * scale), color: c.silkLabel }}>{ch.en}</Text>}
+    </Silk>
   );
 }
 

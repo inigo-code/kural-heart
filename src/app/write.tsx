@@ -19,11 +19,11 @@ import { uuid } from '@/lib/random';
 import { useSettings } from '@/lib/settings';
 import type { Entry, Place, Weather } from '@/lib/types';
 import { wordCount } from '@/lib/types';
-import { Dialog, Field, HScroll, LensChips, MOODS, MoodChip, PhotoThumb, WEATHER_NAMES, Wrap, timeOf, weatherLabel } from '@/ui/common';
+import { Dialog, Field, HScroll, LensChips, MOODS, MoodChip, PhotoThumb, WEATHER_NAMES, Wrap, silkItalic, timeOf, weatherLabel } from '@/ui/common';
 import { KeyboardSafe } from '@/ui/keyboard';
 import { AudioNote, VideoNote, VoiceRecorder } from '@/ui/media';
 import { CoupletText, Pronounce } from '@/ui/leaf';
-import { BackButton, Button, Chip, Icon, IconButton, Note, StarButton, T, TextLink } from '@/ui/parts';
+import { BackButton, Button, Chip, Icon, IconButton, Note, Silk, StarButton, T, TextLink } from '@/ui/parts';
 import { F } from '@/ui/theme';
 import { toast } from '@/ui/toast';
 import { useUI } from '@/ui/ui';
@@ -34,7 +34,7 @@ type Sel = { start: number; end: number };
 
 export default function WriteScreen() {
   const params = useLocalSearchParams<{ kural?: string; id?: string }>();
-  const { c, L, tamil, tr, type, scale } = useUI();
+  const { c, L, tamil, tr, scale } = useUI();
   const s = useSettings();
   const router = useRouter();
   const insets = useSafeAreaInsets();
@@ -303,10 +303,13 @@ export default function WriteScreen() {
             </View>
           </View>
           <View style={{ paddingHorizontal: 20 }}>
-            <LensChips value={lens} onChange={setLens} style={{ marginTop: 16 }} />
-            <T v="headline" style={{ marginTop: 10, fontSize: type.headline.fontSize * 0.88, lineHeight: type.headline.lineHeight * 0.9 }}>
-              {tamil ? asked.ta : asked.en}
-            </T>
+            {/* The question on its couplet's part, in that part's silk, as on Today. */}
+            <Silk part={ch.part} style={{ marginTop: 16, paddingTop: 14, paddingBottom: 18 }}>
+              <LensChips value={lens} onChange={setLens} silk />
+              <T v="question" color={c.onSilk} style={[{ marginTop: 12 }, tamil ? null : silkItalic]}>
+                {tamil ? asked.ta : asked.en}
+              </T>
+            </Silk>
             <View style={{ marginTop: 14, borderRadius: 20, backgroundColor: c.surface, padding: 16, minHeight: 240 }}>
               <TextInput
                 value={text}

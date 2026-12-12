@@ -126,7 +126,7 @@ export default function SettingsScreen() {
           <View style={{ flexDirection: 'row', gap: 14, marginTop: 8 }}>
             {(
               [
-                ['clay', tr('Clay', 'களிமண்')],
+                ['clay', tr('Dawn', 'விடியல்')],
                 ['indigo', tr('Indigo', 'நீலம்')],
                 ['green', tr('Leaf green', 'இலைப் பச்சை')],
                 ['rose', tr('Rose', 'ரோஜா')],
