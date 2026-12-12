@@ -16,11 +16,12 @@ REPO = Path(sys.argv[2])
 FONTS = REPO / "assets" / "fonts"
 OUT = REPO / "store" / "graphics"
 
-IVORY = (246, 242, 234)
-NIGHT = (20, 17, 15)
-INK = (30, 26, 22)
-INK2 = (86, 77, 68)
-CLAY = (180, 73, 42)
+# Lamp and silk (DESIGN.md): paper by day, lamp-black at night, burnt dawn for the accent word.
+IVORY = (247, 241, 230)
+NIGHT = (21, 13, 11)
+INK = (31, 23, 18)
+INK2 = (91, 76, 64)
+CLAY = (154, 70, 20)
 LEAF1 = (243, 231, 198)
 GOLD = (201, 164, 92)
 
@@ -53,7 +54,7 @@ def phone(shot: Path, width: int) -> Image.Image:
     im = im.resize((sw, round(im.height * sw / im.width)), Image.LANCZOS)
     w, h = width, im.height + 2 * bez
     frame = Image.new("RGBA", (w, h), (0, 0, 0, 0))
-    ImageDraw.Draw(frame).rounded_rectangle((0, 0, w - 1, h - 1), w // 8, fill=(24, 21, 19, 255))
+    ImageDraw.Draw(frame).rounded_rectangle((0, 0, w - 1, h - 1), w // 8, fill=(21, 13, 11, 255))
     frame.alpha_composite(rounded(im, sw // 9), (bez, bez))
     pad = width // 6
     out = Image.new("RGBA", (w + 2 * pad, h + 2 * pad), (0, 0, 0, 0))
@@ -80,11 +81,11 @@ def centred(draw, text, f, cx, y, fill):
 
 def screenshot(i, name, title, sub, night):
     W, H = 1080, 1920
-    bg, fg, fg2 = (NIGHT, (243, 236, 226), (203, 193, 180)) if night else (IVORY, INK, INK2)
+    bg, fg, fg2 = (NIGHT, (246, 235, 221), (210, 192, 172)) if night else (IVORY, INK, INK2)
     im = Image.new("RGBA", (W, H), bg + (255,))
     d = ImageDraw.Draw(im)
     kolam(d, 60, W - 60, 70, GOLD + (150,))
-    centred(d, title, font("Literata-SemiBold.ttf", 76), W / 2, 120, fg)
+    centred(d, title, font("Literata-Display.ttf", 80), W / 2, 120, fg)
     centred(d, sub, font("AnekTamil-Regular.ttf", 44), W / 2, 228, fg2)
     p = phone(SHOTS_DIR / name, 760)
     pad = 760 // 6
@@ -103,8 +104,8 @@ def feature():
     kolam(d, 60, 560, 60, GOLD + (160,), step=30)
     icon = Image.open(REPO / "assets" / "icon.png").convert("RGBA").resize((120, 120), Image.LANCZOS)
     im.alpha_composite(rounded(icon, 28), (60, 110))
-    d.text((200, 100), "Kural", font=font("Literata-SemiBold.ttf", 66), fill=INK)
-    d.text((200, 170), "Heart", font=font("Literata-SemiBold.ttf", 66), fill=CLAY)
+    d.text((200, 100), "Kural", font=font("Literata-Display.ttf", 66), fill=INK)
+    d.text((200, 170), "Heart", font=font("Literata-Display.ttf", 66), fill=CLAY)
     d.text((60, 280), "A private journal", font=font("Literata-Medium.ttf", 40), fill=INK)
     d.text((60, 330), "with Thiruvalluvar.", font=font("Literata-Medium.ttf", 40), fill=INK)
     d.text((60, 408), "One couplet a day · Tamil and English · No account", font=font("AnekTamil-Regular.ttf", 24), fill=INK2)
