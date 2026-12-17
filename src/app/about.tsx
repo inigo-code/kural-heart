@@ -38,7 +38,7 @@ export default function AboutScreen() {
           <View style={{ flex: 1 }}>
             <T v="title">Heart Apps</T>
             <T v="labelM" color={c.ink3}>
-              {tr('Free Android apps by Inigo. No ads, no tracking, nothing to buy.', 'Inigo-வின் இலவச Android செயலிகள். விளம்பரம் இல்லை, கண்காணிப்பு இல்லை, வாங்க எதுவும் இல்லை.')}
+              {tr('Free Android apps by Inigo. No ads, no tracking.', 'Inigo-வின் இலவச Android செயலிகள். விளம்பரம் இல்லை, கண்காணிப்பு இல்லை.')}
             </T>
           </View>
         </View>
