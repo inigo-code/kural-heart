@@ -14,7 +14,6 @@ const K = (at: number, p: Partial<Omit<Key, 'at'>> = {}): Key => ({ at, rot: 0, 
 export type Easing = [number, number, number, number];
 /** Sine-like in and out: the default for every loop. */
 const SINE: Easing = [0.37, 0, 0.63, 1];
-const EASE_OUT: Easing = [0.2, 0.6, 0.3, 1];
 
 export type Motion = {
   keys: Key[];
@@ -116,7 +115,6 @@ const table: Record<string, Motion> = {
   'tv-hear': hear,
   'tv-tamil': M(loop({ ty: -4 }, { alpha: 0.8 }), 4800, 'T', [0, 0]),
   'tv-shimmer': M([K(0, { tx: -45, alpha: 0 }), K(0.5, { alpha: 0.9 }), K(1, { tx: 45, alpha: 0 })], 2400, 'T', [0, 0]),
-  'tv-burst': M([K(0, { sx: 0.7, sy: 0.7, alpha: 0.8 }), K(1, { sx: 2, sy: 2, alpha: 0 })], 2400, 'S', [120, 126], { easing: EASE_OUT }),
   // Walking, seen from the front: the body rises over each passing foot and leans a little onto it.
   'tv-walk': M([K(0), K(0.25, { ty: -2, rot: 0.8 }), K(0.5), K(0.75, { ty: -2, rot: -0.8 }), K(1)], STRIDE, 'TR', [120, 196]),
   'tv-footL': M([K(0), K(0.1), K(0.25, { ty: -4, rot: -6 }), K(0.4), K(1)], STRIDE, 'TR', [92, 192]),
@@ -162,8 +160,6 @@ export function pickMotion(classes: string[], o: Opts): Motion | null {
       return o.face.focused ? { ...base, keys: [K(0, { ty: 1 }), K(1, { ty: 1 })] } : base;
     case 'tv-stylus':
       return o.typing ? { ...base, duration: 1200 } : base;
-    case 'tv-burst':
-      return classes.includes('b2') ? { ...base, phase: 1200 } : base;
     case 'tv-hear':
       return classes.includes('h2') ? { ...base, phase: 2400 - 800 } : base;
     default:

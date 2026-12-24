@@ -530,8 +530,6 @@
 .tv .tv-hear.h2{animation-delay:.8s}
 .tv .tv-tamil{animation:tvTamil 4.8s var(--sine) infinite}
 .tv .tv-shimmer{animation:tvShimmer 2.4s var(--sine) infinite}
-.tv .tv-burst{transform-origin:120px 126px;animation:tvBurst 2.4s cubic-bezier(.2,.6,.3,1) infinite both}
-.tv .tv-burst.b2{animation-delay:-1.2s}
 .tv .tv-walk{transform-origin:120px 196px;animation:tvWalk 2.4s var(--sine) infinite}
 .tv .tv-footL{transform-origin:92px 192px;animation:tvFootL 2.4s var(--sine) infinite}
 .tv .tv-footR{transform-origin:148px 192px;animation:tvFootR 2.4s var(--sine) infinite}
@@ -570,7 +568,6 @@
 @keyframes tvHear{0%{transform:translateX(4px);opacity:0}30%{opacity:.9}100%{transform:translateX(-4px);opacity:0}}
 @keyframes tvTamil{0%,100%{transform:translateY(0);opacity:.8}50%{transform:translateY(-4px);opacity:1}}
 @keyframes tvShimmer{0%{transform:translateX(-45px);opacity:0}50%{opacity:.9}100%{transform:translateX(45px);opacity:0}}
-@keyframes tvBurst{0%{transform:scale(.7);opacity:.8}100%{transform:scale(2);opacity:0}}
 @keyframes tvWalk{0%,50%,100%{transform:translateY(0) rotate(0)}25%{transform:translateY(-2px) rotate(.8deg)}75%{transform:translateY(-2px) rotate(-.8deg)}}
 @keyframes tvFootL{0%,10%,40%,100%{transform:translateY(0) rotate(0)}25%{transform:translateY(-4px) rotate(-6deg)}}
 @keyframes tvFootR{0%,60%,90%,100%{transform:translateY(0) rotate(0)}75%{transform:translateY(-4px) rotate(6deg)}}

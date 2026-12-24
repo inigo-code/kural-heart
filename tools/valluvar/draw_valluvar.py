@@ -379,10 +379,6 @@ def awarding():
         C(120, 126, 27, "#B4492A"),
         P("M120 137C111 131 106 127 106 121 106 117 109 115 112 115 116 115 118 117 120 120 122 117 124 115 128 115 131 115 134 117 134 121 134 127 129 131 120 137Z", "#FFF4DF"),
     ], "tv-heldseal")
-    bursts = [
-        G([f'<circle cx="120" cy="126" r="44" fill="none" stroke="{STAR}" stroke-width="2"></circle>'], "tv-burst"),
-        G([f'<circle cx="120" cy="126" r="44" fill="none" stroke="{CLAY}" stroke-width="1.5"></circle>'], "tv-burst b2"),
-    ]
     return standing("awarding", [
         head("h-award d24", bun_d="d24"),
         *arm(SL, (70, 112), (86, 128)),
@@ -391,7 +387,7 @@ def awarding():
         seal,
         C(86, 128, 8.5, SKIN),
         C(154, 128, 8.5, SKIN_SH),
-    ], before=[*bursts, confetti("tv-confetti c2")], breath="b24")
+    ], before=[confetti("tv-confetti c2")], breath="b24")
 
 
 def svg():

@@ -93,7 +93,7 @@ three faint veins, a punched hole and a gold cord.
 | Feeling, mood match | Eight feelings, then a couplet, meaning, question and Write for that feeling |
 | Write | The kural pill, the lens, the question, the editor, a feeling chip, Tamil help, and Valluvar scribing in the corner, faster while you type, with gold sparks |
 | Save moment | Valluvar jumps for joy, "Saved", the count rolls on, and today's knot ties onto the cord |
-| New seal | Valluvar, in his awarding state, jumps for joy holding the seal at his chest; it flies into his hands, rings burst from it, confetti twinkles and soft light turns behind him. Then Continue and Share |
+| New seal | Valluvar, in his awarding state, jumps for joy holding the seal at his chest; it flies into his hands and confetti twinkles round him (no rings or light behind him: they read as a halo). Then Continue and Share |
 | Journal | Search, On this day, the week's rhythm, and pages as cards with their part and feeling. An empty state with Valluvar |
 | Journey | Valluvar walking with his staff, the thread, a 133-chapter mandala, the balance across the three parts, and the seals |
 | Settings | Grouped cards: look and language, daily couplet, privacy and data, about |
@@ -904,7 +904,7 @@ Built in this folder, and git initialised (nothing committed yet):
 - `Leaf` drawn in code (no bitmap) and `CoupletText`, which shrinks both lines together until the longer one
   fits, and only at its smallest size wraps, always between words.
 - Valluvar in Compose, generated from the canvas by `tools/valluvar/gen_valluvar.py`: all eleven states,
-  eight faces, and every motion from olai.css (breath, head, blink, stylus, walk, confetti, award burst),
+  eight faces, and every motion from olai.css (breath, head, blink, stylus, walk, confetti),
   plus still, once, typing and nod. Reduced motion freezes him.
 - The adaptive launcher icon with its monochrome layer, from the mark.
 - A workbench screen with Leaf, Valluvar, Type and Backup benches.
