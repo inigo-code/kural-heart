@@ -40,8 +40,11 @@ the tree the leaves come from.
 9. **Valluvar**: white veshti and shawl with a gold border, no religious marks, no saffron, no halo, no ring round his
    head, hands without fingers. He reads in the scene on Today, walks on Journey, writes beside Save on Write. Never
    on the leaf or inside a page.
-10. **One kolam per screen**, faint. Today has none now: the scene is its picture.
-11. **No emoji in the interface.**
+10. **A seal is stamped, not cast.** One flat dye from the silks, a thin gold line and a ring of kolam dots inside its
+    edge, the Tamil numeral in cream. No metal, shine, ribbon or shadow (until What's new 45 the seals were brass and
+    enamel, the one glossy thing in the app). One not earned yet is only a dotted outline.
+11. **One kolam per screen**, faint. Today has none now: the scene is its picture.
+12. **No emoji in the interface.**
 
 ## Colour
 
@@ -85,6 +88,8 @@ short slice of it, without the sun or moon.
 - The palms sway about their foot, one 4.8 s sine loop, a degree or two.
 - At night the lamp glow behind Today's leaf breathes, one 9.6 s loop.
 - Both stop with Reduce motion. Valluvar's own motions are unchanged (`src/valluvar/motions.ts`).
+- A celebration ends. On Journey, on a day you've written, Valluvar celebrates for 4.8 s when the page opens, then
+  walks on; the confetti never loops.
 
 ## Voice
 

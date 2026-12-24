@@ -237,16 +237,17 @@ export function tamilSerif(size: number, weight: 'regular' | 'medium' | 'semi' =
   return { fontFamily, fontSize: size, lineHeight: Math.round(size * 1.62) };
 }
 
-export function toneColors(tone: string): [string, string, string] {
+/** A seal's one flat dye, by its tone: the same four silks as the accents, on paper and under the lamp alike. */
+export function toneDye(tone: string): string {
   switch (tone) {
     case 'rose':
-      return ['#D65473', '#8A2238', '#6C1A2C'];
+      return '#8E3A2C';
     case 'indigo':
-      return ['#5C72B8', '#26366A', '#1B2852'];
+      return '#3E4470';
     case 'green':
-      return ['#4E9A79', '#1D4B3B', '#143A2D'];
+      return '#3F5A35';
     default:
-      return ['#D2714A', '#8E3418', '#6E2810'];
+      return '#9A4614';
   }
 }
 

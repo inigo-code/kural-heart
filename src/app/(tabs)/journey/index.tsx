@@ -1,6 +1,7 @@
-import { useMemo, useRef, useState } from 'react';
+import { useFocusEffect, useRouter } from 'expo-router';
+import { useCallback, useMemo, useRef, useState } from 'react';
 import type { ComponentRef } from 'react';
-import Animated, { ZoomIn } from 'react-native-reanimated';
+import Animated, { FadeIn, FadeOut, ZoomIn } from 'react-native-reanimated';
 import { Pressable, ScrollView, View, useWindowDimensions } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
@@ -15,7 +16,6 @@ import type { Seal } from '@/lib/progress';
 import { useSettings } from '@/lib/settings';
 import { Dialog, Rise, partColor, useScrollClamp } from '@/ui/common';
 import { ActionCard, raised, SectionLabel, T } from '@/ui/parts';
-import { useRouter } from 'expo-router';
 import { SealMedal } from '@/ui/seal';
 import { Scene } from '@/ui/scene';
 import { R, alpha } from '@/ui/theme';
@@ -42,6 +42,15 @@ export default function JourneyScreen() {
   const { entries } = useJournal();
   const t = useToday();
   const thread = currentThread(t);
+  const [cheering, setCheering] = useState(thread.writtenToday);
+  useFocusEffect(
+    useCallback(() => {
+      setCheering(thread.writtenToday);
+      // The celebration plays twice, 1.2 s and 2.4 s a round, and is over by now.
+      const done = thread.writtenToday && !still ? setTimeout(() => setCheering(false), 4800) : undefined;
+      return () => clearTimeout(done);
+    }, [thread.writtenToday, still]),
+  );
   const [openSeal, setOpenSeal] = useState<Seal | null>(null);
   const written = useMemo(() => new Set(entries.map((e) => e.date)), [entries]);
   const chaptersWritten = useMemo(() => new Set(entries.map((e) => kural(e.kural).c)), [entries]);
@@ -50,12 +59,15 @@ export default function JourneyScreen() {
   const since = start ? `${start.getDate()} ${monthName(start.getMonth(), tamil)}${start.getFullYear() === Number(t.slice(0, 4)) ? '' : ` ${start.getFullYear()}`}` : null;
   return (
     <ScrollView ref={scroll} {...clampProps} keyboardShouldPersistTaps="handled" contentContainerStyle={{ paddingBottom: 28 }}>
-      {/* A short slice of the scene of the hour, edge to edge: the title on the sky, Valluvar walking on with you (or
-          celebrating, on a day you've written) on the hills. */}
+      {/* A short slice of the scene of the hour, edge to edge: the title on the sky, Valluvar walking on with you on the
+          hills. On a day you've written he celebrates first, once each time the page is opened. */}
       <View onLayout={(e) => setHeadH(Math.ceil(e.nativeEvent.layout.height))} style={{ minHeight: insets.top + 196 }}>
         {headH ? <Scene period={period} short width={width} height={headH} style={{ position: 'absolute', left: 0, top: 0 }} /> : null}
         <View style={{ position: 'absolute', right: 8, bottom: 2 }}>
-          <Valluvar state={thread.writtenToday ? 'celebrating' : 'walking'} size={140} headroom={0.12} />
+          {/* Each drawing is a pose of its own, so one fades into the next. */}
+          <Animated.View key={cheering ? 'cheer' : 'walk'} entering={still ? undefined : FadeIn.duration(260)} exiting={still ? undefined : FadeOut.duration(260)}>
+            <Valluvar state={cheering ? 'celebrating' : 'walking'} size={140} headroom={0.12} once={cheering} />
+          </Animated.View>
         </View>
         <View style={{ paddingTop: insets.top + 12, paddingLeft: 20, paddingBottom: wide ? 150 : 96, maxWidth: wide ? width - 20 : Math.max(220, width - 150) }}>
           <T v="display">{L.journey}</T>
@@ -159,9 +171,9 @@ export default function JourneyScreen() {
           return (
             // The seals pop into place one after another; a tap says what each is for.
             <Animated.View key={seal.id} entering={still ? undefined : ZoomIn.delay(200 + i * 60).springify().damping(14)} style={{ width: 104 }}>
-              <Pressable onPress={() => setOpenSeal(seal)} accessibilityRole="button" style={{ alignItems: 'center' }}>
+              <Pressable onPress={() => setOpenSeal(seal)} accessibilityRole="button" style={{ alignItems: 'center', gap: 2 }}>
                 <SealMedal seal={seal} earned={has} size={76} />
-                <T v="label" style={{ textAlign: 'center' }}>
+                <T v="label" style={{ textAlign: 'center', marginTop: 4 }}>
                   {tamil ? seal.ta : seal.en}
                 </T>
                 <T v="labelM" color={c.ink3} style={{ textAlign: 'center' }}>
