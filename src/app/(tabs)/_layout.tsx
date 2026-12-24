@@ -3,11 +3,13 @@ import { Tabs } from 'expo-router/js-tabs';
 
 import { tabTop } from '@/lib/tabTop';
 import { Pressable, StyleSheet, View } from 'react-native';
+import Animated from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Icon, T } from '@/ui/parts';
 import type { IconName } from '@/ui/parts';
 import { F, alpha } from '@/ui/theme';
+import { useTopStrip } from '@/ui/topStrip';
 import { useUI } from '@/ui/ui';
 
 const TABS: {
@@ -104,6 +106,7 @@ function NavBar({ state, navigateToTab }: BarProps) {
 export default function TabsLayout() {
   const { c, still } = useUI();
   const insets = useSafeAreaInsets();
+  const strip = useTopStrip();
   return (
     <View style={{ flex: 1 }}>
       <Tabs
@@ -112,23 +115,29 @@ export default function TabsLayout() {
         screenOptions={{
           headerShown: false,
           sceneStyle: { backgroundColor: c.bg },
-          animation: still ? 'none' : 'fade',
+          // Always the fade, at no length when motion is reduced. Changed to 'none' while the app is open, the library
+          // stops driving the fade and leaves every page that was faded out invisible.
+          animation: 'fade',
+          ...(still ? { transitionSpec: { animation: 'timing' as const, config: { duration: 0 } } } : null),
         }}>
         {TABS.map((t) => (
           <Tabs.Screen key={t.name} name={t.name} />
         ))}
       </Tabs>
       {/* A strip under the status bar, so pages scroll beneath it rather than through the clock. */}
-      <View
+      <Animated.View
         pointerEvents="none"
-        style={{
-          position: 'absolute',
-          top: 0,
-          left: 0,
-          right: 0,
-          height: insets.top,
-          backgroundColor: c.bg,
-        }}
+        style={[
+          {
+            position: 'absolute',
+            top: 0,
+            left: 0,
+            right: 0,
+            height: insets.top,
+            backgroundColor: c.bg,
+          },
+          strip,
+        ]}
       />
     </View>
   );

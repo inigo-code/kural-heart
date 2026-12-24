@@ -1,16 +1,16 @@
 import { useLocalSearchParams, useRouter } from 'expo-router';
-import { useMemo, useRef, useState } from 'react';
-import { FlatList, Pressable, Text, TextInput, View } from 'react-native';
+import { useDeferredValue, useMemo, useRef, useState } from 'react';
+import { FlatList, Pressable, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { useJournal } from '@/lib/journal';
 import { useTabTop } from '@/lib/tabTop';
-import { CHAPTERS, KURALS, PARTS, chapter } from '@/lib/pack';
+import { CHAPTERS, KURALS, PARTS, chapter, searchKurals } from '@/lib/pack';
 import type { Chapter, Kural, Part } from '@/lib/pack';
 import { useSettings } from '@/lib/settings';
-import { FitTitle, HScroll, ToTop, partColor } from '@/ui/common';
+import { ArchValluvar, FitTitle, HScroll, SearchBox, ToTop, partColor, useFirstRows } from '@/ui/common';
 import { KuralRow } from '@/ui/kuralRow';
-import { BackButton, Chip, Icon, IconButton, Silk, T } from '@/ui/parts';
+import { BackButton, Chip, Icon, Silk, T } from '@/ui/parts';
 import { alpha, tamilSerif } from '@/ui/theme';
 import { useUI } from '@/ui/ui';
 
@@ -19,7 +19,7 @@ type Filter = 'all' | Part | 'saved' | 'written' | 'unread';
 type Item = { kind: 'part'; p: Part } | { kind: 'chapter'; ch: Chapter } | { kind: 'kural'; k: Kural } | { kind: 'count'; n: number };
 
 export default function LibraryScreen() {
-  const { c, tr, L, type, tamil } = useUI();
+  const { c, tr, type, tamil } = useUI();
   const s = useSettings();
   const router = useRouter();
   const insets = useSafeAreaInsets();
@@ -43,49 +43,32 @@ export default function LibraryScreen() {
     router.navigate(to);
   };
   const written = useMemo(() => new Set(entries.map((e) => e.kural)), [entries]);
-  const q = query.trim();
+  // Typing stays quick: the box keeps its own words, and the list follows a moment behind them.
+  const q = useDeferredValue(query.trim());
   const kuralMode = q !== '' || filter === 'saved' || filter === 'written' || filter === 'unread';
   const read = useMemo(() => new Set(s.read), [s.read]);
+  const saved = useMemo(() => new Set(s.saved), [s.saved]);
+  // Only the Saved list changes with the stars; the others just redraw the one star.
+  const savedList = filter === 'saved' ? saved : null;
 
   const items: Item[] = useMemo(() => {
     if (kuralMode) {
-      const ql = q.toLowerCase();
-      const num = /^\d+$/.test(q) ? Number(q) : null;
-      let list = KURALS.filter((k) => {
-        const ch = chapter(k.c);
-        const matches =
-          !q ||
-          String(k.n) === q ||
-          `${k.a} ${k.b}`.includes(q) ||
-          ch.ta.includes(q) ||
-          ch.en.toLowerCase().includes(ql) ||
-          k.en.toLowerCase().includes(ql) ||
-          k.pa.toLowerCase().includes(ql) ||
-          k.pb.toLowerCase().includes(ql) ||
-          // Everyday words: Mu. Va.'s modern Tamil, Pope's prose and the daily-life note find what the couplet's old
-          // words wouldn't.
-          k.ta.includes(q) ||
-          k.pp.toLowerCase().includes(ql) ||
-          (k.w ? k.w.ta.includes(q) || k.w.en.toLowerCase().includes(ql) : false) ||
-          (num != null && num >= 1 && num <= 133 && ch.n === num);
-        const passes =
-          filter === 'saved'
-            ? s.saved.includes(k.n)
-            : filter === 'written'
-              ? written.has(k.n)
-              : filter === 'unread'
-                ? !read.has(k.n)
-                : filter === 'all'
-                  ? true
-                  : ch.part === filter;
-        return matches && passes;
-      });
-      if (num != null) list = [...list].sort((a, b) => (a.n === num ? -1 : b.n === num ? 1 : 0));
-      return [{ kind: 'count', n: list.length }, ...list.slice(0, 300).map((k) => ({ kind: 'kural' as const, k }))];
+      const list = searchKurals(q).filter((k) =>
+        savedList
+          ? savedList.has(k.n)
+          : filter === 'written'
+            ? written.has(k.n)
+            : filter === 'unread'
+              ? !read.has(k.n)
+              : filter === 'all' || chapter(k.c).part === filter,
+      );
+      return [{ kind: 'count', n: list.length }, ...list.map((k) => ({ kind: 'kural' as const, k }))];
     }
     const parts: Part[] = filter === 'aram' || filter === 'porul' || filter === 'inbam' ? [filter] : ['aram', 'porul', 'inbam'];
     return parts.flatMap((p) => [{ kind: 'part' as const, p }, ...CHAPTERS.filter((ch) => ch.part === p).map((ch) => ({ kind: 'chapter' as const, ch }))]);
-  }, [kuralMode, q, filter, s.saved, written, read]);
+  }, [kuralMode, q, filter, savedList, written, read]);
+
+  const rows = useFirstRows(items, `${filter} ${q}`);
 
   const filters: [Filter, string][] = [
     ['all', tr('All', 'அனைத்தும்')],
@@ -96,11 +79,9 @@ export default function LibraryScreen() {
     ['written', tr('Written about', 'எழுதியவை')],
     ['unread', tr('Not read yet', 'இன்னும் படிக்காதவை')],
   ];
-  // Continue reading: the couplet after the last one read, like a bookmark. Hidden until something has been read.
-  const lastRead = s.read.length ? s.read[s.read.length - 1] : 0;
-  const next = lastRead > 0 && lastRead < 1330 ? lastRead + 1 : 0;
+  // Continue reading: the couplet after the bookmark, which moves only when you read on in order. Hidden until then.
+  const next = s.bookmark > 0 && s.bookmark < 1330 ? s.bookmark + 1 : 0;
   const nextCh = next ? chapter(KURALS[next - 1].c) : null;
-  const ph = tr('A number, a word in Tamil or English', 'எண், தமிழ் அல்லது ஆங்கிலச் சொல்');
 
   const header = (
     <View>
@@ -115,30 +96,7 @@ export default function LibraryScreen() {
           {tr('1,330 couplets · 133 chapters', '1,330 குறள்கள் · 133 அதிகாரங்கள்')}
         </T>
       </View>
-      <View
-        style={{
-          margin: 16,
-          borderRadius: 14,
-          backgroundColor: c.surface2,
-          minHeight: 54,
-          paddingHorizontal: 16,
-          flexDirection: 'row',
-          alignItems: 'center',
-          gap: 10,
-        }}>
-        <Icon name="search" color={c.ink3} size={20} />
-        <TextInput
-          value={query}
-          onChangeText={setQuery}
-          placeholder={ph}
-          placeholderTextColor={c.ink3}
-          accessibilityLabel={ph}
-          selectionColor={c.primary}
-          maxFontSizeMultiplier={1.6}
-          style={[type.body, { flex: 1, color: c.ink, paddingVertical: 10 }]}
-        />
-        {query ? <IconButton name="close" label={L.close} onPress={() => setQuery('')} color={c.ink3} /> : null}
-      </View>
+      <SearchBox label={tr('A number, a word in Tamil or English', 'எண் அல்லது ஒரு சொல்')} onSearch={setQuery} />
       <HScroll style={{ paddingHorizontal: 16, paddingBottom: 8 }}>
         {filters.map(([f, label]) => (
           <Chip key={f} label={label} on={filter === f} onPress={() => setFilter(f)} />
@@ -146,7 +104,7 @@ export default function LibraryScreen() {
       </HScroll>
       {next && nextCh && !kuralMode && filter === 'all' ? (
         <Pressable
-          onPress={() => router.push({ pathname: '/kural/[n]', params: { n: String(next) } })}
+          onPress={() => router.push({ pathname: '/kural/[n]', params: { n: String(next), on: '1' } })}
           accessibilityRole="button"
           android_ripple={{ color: c.surface3 }}
           style={{
@@ -186,7 +144,8 @@ export default function LibraryScreen() {
     <View style={{ flex: 1 }}>
     <FlatList
       ref={list}
-      data={items}
+      data={rows}
+      extraData={saved}
       keyboardShouldPersistTaps="handled"
       ListHeaderComponent={header}
       // Room under the last chapter, clear of the tab bar's pattern.
@@ -197,13 +156,14 @@ export default function LibraryScreen() {
       windowSize={9}
       keyExtractor={(it) => (it.kind === 'part' ? `p${it.p}` : it.kind === 'chapter' ? `c${it.ch.n}` : it.kind === 'kural' ? `k${it.k.n}` : 'count')}
       renderItem={({ item }) => {
+        if (item.kind === 'count' && item.n === 0) return <Nothing filter={filter} searching={q !== ''} />;
         if (item.kind === 'count')
           return (
             <T v="label" color={c.ink3} style={{ marginLeft: 20, marginVertical: 4 }}>
               {tr(`${item.n} ${item.n === 1 ? 'couplet' : 'couplets'}`, `${item.n} குறள்கள்`)}
             </T>
           );
-        if (item.kind === 'kural') return <KuralRow k={item.k} />;
+        if (item.kind === 'kural') return <KuralRow k={item.k} saved={saved.has(item.k.n)} />;
         if (item.kind === 'part') {
           // Each of the three books opens with its silk (DESIGN.md) and how much of it has been read, so the long list
           // has landmarks.
@@ -262,6 +222,31 @@ export default function LibraryScreen() {
       }}
     />
     <ToTop visible={far} onPress={() => list.current?.scrollToOffset({ offset: 0, animated: true })} />
+    </View>
+  );
+}
+
+/** No couplet to list: what this list is for, or what else to try. */
+function Nothing({ filter, searching }: { filter: Filter; searching: boolean }) {
+  const { c, tr, L } = useUI();
+  const [title, sub] = searching
+    ? [L.noResults, tr('Try another word, in Tamil or English, or a number from 1 to 1330.', 'தமிழிலோ ஆங்கிலத்திலோ வேறொரு சொல்லை, அல்லது 1 முதல் 1330 வரை ஓர் எண்ணை முயலுங்கள்.')]
+    : filter === 'saved'
+      ? [tr('No saved couplets yet', 'சேமித்த குறள்கள் இன்னும் இல்லை'), tr('Tap the star on a couplet to keep it here.', 'ஒரு குறளின் நட்சத்திரத்தைத் தொட்டால் அது இங்கே இருக்கும்.')]
+      : filter === 'written'
+        ? [tr('Nothing written about yet', 'இன்னும் எந்தக் குறளைப் பற்றியும் எழுதவில்லை'), tr('The couplets you write about gather here.', 'நீங்கள் எழுதும் குறள்கள் இங்கே சேரும்.')]
+        : [tr('You have read them all', 'அனைத்தையும் படித்துவிட்டீர்கள்'), tr('All 1,330 couplets. Valluvar bows to you.', '1,330 குறள்களும். வள்ளுவர் உங்களை வணங்குகிறார்.')];
+  return (
+    // While searching the keyboard is up, so the words come first, above it.
+    <View style={{ alignItems: 'center', padding: 24, gap: 4 }}>
+      {searching ? null : <ArchValluvar state={filter === 'unread' ? 'greeting' : 'reading'} size={170} />}
+      <T v="headline" style={{ alignSelf: 'stretch', textAlign: 'center', marginTop: 8 }}>
+        {title}
+      </T>
+      <T v="bodyM" color={c.ink2} style={{ textAlign: 'center', maxWidth: 300 }}>
+        {sub}
+      </T>
+      {searching ? <ArchValluvar state="listening" size={170} /> : null}
     </View>
   );
 }

@@ -10,6 +10,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { currentThread } from '@/lib/actions';
 import { useTabTop } from '@/lib/tabTop';
+import { planNightly } from '@/lib/background';
 import { exportTextTo } from '@/lib/backup';
 import { deleteDeviceKey } from '@/lib/crypto';
 import { disconnectDrive } from '@/lib/drive';
@@ -50,7 +51,7 @@ export default function SettingsScreen() {
   const translatorName = (t: string) => (t === 'pope' ? 'G. U. Pope, 1886' : t === 'popeprose' ? tr('G. U. Pope, prose', 'போப், உரைநடை') : 'V. V. S. Aiyar, 1916');
   const voiceSub = (id: string) => (id && id !== 'kural-heart' ? tr('Your choice', 'நீங்கள் தேர்ந்தது') : tr('The best one on this phone', 'இந்த அலைபேசியின் சிறந்த குரல்'));
   const speedName = (r: number) => (r <= 0.75 ? tr('Slow', 'மெதுவாக') : r < 1 ? tr('Gentle', 'நிதானமாக') : tr('Normal', 'இயல்பாக'));
-  const ways = [s.driveOn ? 'Google Drive' : null, s.hasPassphrase && s.backupFolder ? tr('a folder', 'ஒரு கோப்புறை') : null].filter(Boolean);
+  const ways = [s.driveOn ? 'Google Drive' : null, s.hasPassphrase && s.backupFolder ? (s.driveOn ? tr('a folder', 'ஒரு கோப்புறை') : tr('A folder', 'ஒரு கோப்புறை')) : null].filter(Boolean);
   const backupSummary = ways.length ? `${ways.join(' + ')} · ${lastLabel(Math.max(s.lastBackup, s.lastDriveSync), L, tamil)}` : L.notSet;
   const thread = currentThread(day);
 
@@ -65,7 +66,8 @@ export default function SettingsScreen() {
   const themeLabel = s.theme === 'auto' ? L.themeAuto : s.theme === 'ivory' ? L.themeIvory : L.themeMidnight;
 
   return (
-    <ScrollView ref={scroll} {...clampProps} contentContainerStyle={{ paddingTop: insets.top + 12, paddingHorizontal: 16, paddingBottom: 28 }}>
+    // A tap on a button counts even with the keyboard up, in the dialogs too (they belong to this page).
+    <ScrollView ref={scroll} {...clampProps} keyboardShouldPersistTaps="handled" contentContainerStyle={{ paddingTop: insets.top + 12, paddingHorizontal: 16, paddingBottom: 28 }}>
       <T v="display" style={{ marginLeft: 4 }}>
         {L.settings}
       </T>
@@ -191,7 +193,7 @@ export default function SettingsScreen() {
           title={L.sRem}
           value={s.reminderOn}
           onChange={async (on) => {
-            if (on && !(await canNotify()) && !(await askNotify())) {
+            if (on && !(await canNotify()) && !(await awayFor(() => askNotify()))) {
               setNotifyOk(false);
               set({ reminderOn: true });
               return;
@@ -264,11 +266,14 @@ export default function SettingsScreen() {
           title={L.sText}
           sub={L.sTextSub}
           onPress={async () => {
+            const d = await awayFor(() => Directory.pickDirectoryAsync()).catch(() => null);
+            if (!d) return;
             try {
-              const d = await awayFor(() => Directory.pickDirectoryAsync());
               await exportTextTo(d.uri, (id) => MOODS.find((m) => m.id === id)?.en ?? null);
               toast(tr('Saved as Kural Heart pages.txt', 'Kural Heart pages.txt ஆகச் சேமிக்கப்பட்டது'));
-            } catch {}
+            } catch {
+              toast(tr('The file couldn’t be saved there. Try another folder.', 'அங்கே கோப்பைச் சேமிக்க இயலவில்லை. வேறு கோப்புறையை முயலுங்கள்.'));
+            }
           }}
         />
         <Row title={L.sWipe} titleColor={c.heartInk} onPress={() => (setTyped(''), setWipe(true))} />
@@ -402,14 +407,20 @@ ${scholarly(sampleK.b)}`,
             disabled: typed.trim() !== L.wipeWord,
             onPress: async () => {
               setWipe(false);
-              await deleteAllEntries();
-              deleteAllPhotos();
-              if (s.driveOn) await disconnectDrive();
-              await deleteDeviceKey();
+              try {
+                await deleteAllEntries();
+                deleteAllPhotos();
+                if (s.driveOn) await disconnectDrive();
+                await deleteDeviceKey();
+              } catch {
+                return toast(tr('Not everything could be deleted. Try again.', 'எல்லாவற்றையும் நீக்க இயலவில்லை. மீண்டும் முயலுங்கள்.'));
+              }
+              // To Today first: once the settings are gone the whole app gives way to the welcome.
+              router.navigate('/');
               wipeSettings();
+              planNightly().catch(() => {});
               planReminders().catch(() => {});
               refreshWidget();
-              router.dismissTo('/');
             },
           },
         ]}>

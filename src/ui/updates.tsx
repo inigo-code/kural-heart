@@ -29,7 +29,8 @@ export function UpdatePrompt() {
     const check = () =>
       Updates.checkForUpdateAsync()
         .then((r) => (r.isAvailable ? Updates.fetchUpdateAsync() : undefined))
-        .then(() => setDismissed(false))
+        // Only something newer asks again: "Not now" holds until then.
+        .then((r) => r?.isNew && setDismissed(false))
         .catch(() => {});
     check();
     const sub = AppState.addEventListener('change', (st) => {

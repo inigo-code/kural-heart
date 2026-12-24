@@ -6,6 +6,7 @@ import { useAnimatedReaction, useDerivedValue } from 'react-native-reanimated';
 import { scheduleOnRN } from 'react-native-worklets';
 import type { SharedValue } from 'react-native-reanimated';
 
+import { SkiaStill } from '@/ui/still';
 import { useUI } from '@/ui/ui';
 
 import { VIEW_HEIGHT, VIEW_WIDTH } from './art';
@@ -223,7 +224,7 @@ function useSetup({ state, size = 240, face, typing = false, nod = false, once =
 }
 
 /** The canvas: the art's box plus any headroom, with the picture moved down into it. */
-function Frame({ props, w, h, picture }: { props: Props; w: number; h: number; picture: SkPicture | SharedValue<SkPicture> }) {
+function Frame({ props, w, h, picture }: { props: Props; w: number; h: number; picture: SharedValue<SkPicture> }) {
   const top = Math.round((props.headroom ?? DEFAULT_HEADROOM) * h);
   return (
     <View accessible={!!props.label} accessibilityLabel={props.label} style={{ width: w, height: h + top }}>
@@ -258,7 +259,17 @@ function StillValluvar(props: Props) {
   const font = useFont(LETTERS, 20);
   const top = Math.round((props.headroom ?? DEFAULT_HEADROOM) * h);
   const picture = useMemo(() => record(list, p, -1, k, w, h, font, top), [list, p, k, w, h, font, top]);
-  return <Frame props={props} w={w} h={h} picture={picture} />;
+  // An image, not a live canvas, which would come back blank when its tab is opened again.
+  const sig = `valluvar ${props.state} ${props.face} ${props.once} ${w} ${top} ${!!font}`;
+  return (
+    <View accessible={!!props.label} accessibilityLabel={props.label} style={{ width: w, height: h + top }}>
+      <SkiaStill width={w} height={h + top} sig={sig}>
+        <Group transform={[{ translateY: top }]}>
+          <Picture picture={picture} />
+        </Group>
+      </SkiaStill>
+    </View>
+  );
 }
 
 /** Valluvar drawn still into a PNG data URI, for share images. Letters (the Teaching state's) are left out. */

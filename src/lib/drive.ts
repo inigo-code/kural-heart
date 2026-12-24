@@ -12,6 +12,7 @@ import { GoogleSignin, isErrorWithCode, statusCodes } from '@react-native-google
 
 import { currentFingerprint, exportSnapshot, importBytes, oneAtATime } from './backup';
 import { BackupError } from './crypto';
+import { isWhole } from './journal';
 import type { MergeMode, MergeResult } from './journal';
 import { setSettings, settings } from './settings';
 import { forgetUpload, markExported, setUploaded, syncState } from './syncState';
@@ -27,6 +28,8 @@ function configure() {
 }
 
 export class DriveError extends Error {}
+/** Google turned the sign-in's token away. */
+class Expired extends DriveError {}
 
 /** Sign in (showing Google's own screen) and grant the app-data scope. Returns the account's email. */
 export async function connectDrive(): Promise<string> {
@@ -63,10 +66,29 @@ export async function disconnectDrive() {
 
 async function token(): Promise<string> {
   configure();
-  if (!GoogleSignin.hasPreviousSignIn()) throw new DriveError('Connect Google Drive first.');
-  await GoogleSignin.signInSilently();
+  const again = () => new DriveError(settings().tamil ? 'Google உள்நுழைவு காலாவதியானது. Drive ஒத்திசைவை அணைத்து மீண்டும் இயக்கவும்.' : 'The Google sign-in has expired. Turn Drive sync off and on again.');
+  if (!GoogleSignin.hasPreviousSignIn()) throw again();
+  const r = await GoogleSignin.signInSilently();
+  if (r.type !== 'success') throw again();
   const t = await GoogleSignin.getTokens();
   return t.accessToken;
+}
+
+type Auth = { Authorization: string };
+
+/**
+ * Run [work] with a fresh sign-in. Android keeps an access token for a while and may hand back one that Google has
+ * since let lapse; that one is thrown away and the work tried once more, rather than telling the person to sign in.
+ */
+async function signedIn<T>(work: (auth: Auth) => Promise<T>): Promise<T> {
+  const t = await token();
+  try {
+    return await work({ Authorization: `Bearer ${t}` });
+  } catch (e) {
+    if (!(e instanceof Expired)) throw e;
+    await GoogleSignin.clearCachedAccessToken(t).catch(() => {});
+    return work({ Authorization: `Bearer ${await token()}` });
+  }
 }
 
 /** Google's errors, said plainly. */
@@ -86,14 +108,17 @@ function explain(status: number, body: string): string {
 
 async function call(url: string, init: RequestInit & { headers: Record<string, string> }): Promise<Response> {
   const r = await fetch(url, init);
-  if (!r.ok) throw new DriveError(explain(r.status, await r.text().catch(() => '')));
+  if (!r.ok) {
+    const said = explain(r.status, await r.text().catch(() => ''));
+    throw r.status === 401 ? new Expired(said) : new DriveError(said);
+  }
   return r;
 }
 
 type DriveFile = { id: string; modifiedTime: string };
 
 /** The Kural Heart file in the app folder; the most recently changed one, should there ever be two. */
-async function findFile(auth: Record<string, string>): Promise<DriveFile | null> {
+async function findFile(auth: Auth): Promise<DriveFile | null> {
   const q = encodeURIComponent(`name = '${NAME}'`);
   const order = encodeURIComponent('modifiedTime desc');
   const list = (await (
@@ -110,7 +135,7 @@ async function findFile(auth: Record<string, string>): Promise<DriveFile | null>
  * multipart uploads stop at 5 MB, which a journal with photos, voice notes or a video soon passes. Returns the file's
  * new modifiedTime ('' if Google didn't say).
  */
-async function upload(auth: Record<string, string>, id: string | null, bytes: Uint8Array): Promise<string> {
+async function upload(auth: Auth, id: string | null, bytes: Uint8Array): Promise<string> {
   const meta = id ? {} : { name: NAME, parents: ['appDataFolder'] };
   const start = await call(
     id
@@ -136,7 +161,7 @@ async function upload(auth: Record<string, string>, id: string | null, bytes: Ui
 const NOTHING: MergeResult = { added: 0, keptBoth: 0, removed: 0, updated: 0 };
 
 /** Download the Drive copy and merge it in. A passphrase that doesn't open it is said as DriveError('passphrase'). */
-async function pull(auth: Record<string, string>, file: DriveFile, opts: { pass?: string; mode: MergeMode }): Promise<MergeResult> {
+async function pull(auth: Auth, file: DriveFile, opts: { pass?: string; mode: MergeMode }): Promise<MergeResult> {
   const remote = new Uint8Array(await (await call(`https://www.googleapis.com/drive/v3/files/${file.id}?alt=media`, { headers: auth })).arrayBuffer());
   try {
     const { result, held } = await importBytes(remote, { pass: opts.pass, mode: opts.mode, where: opts.mode === 'sync' ? 'drive' : 'any' });
@@ -154,31 +179,36 @@ async function pull(auth: Record<string, string>, file: DriveFile, opts: { pass?
  * [drivePass] when it was locked with another (a fresh install that chose a new one); either way the merged journal
  * goes back up locked with this phone's passphrase. Nothing is uploaded unless the Drive copy opened, so a wrong
  * passphrase can't replace it, and nothing is uploaded when Drive already holds this very journal.
+ *
+ * Drive's file still being the one this phone last uploaded means no other phone has written since: there is nothing
+ * in it to bring in, so it isn't downloaded (with photos and videos it can be tens of megabytes). The exception is a
+ * phone with pages it couldn't open, which that copy may mend.
  */
 export function syncDrive(drivePass?: string): Promise<MergeResult> {
-  return oneAtATime(async () => {
-    const auth = { Authorization: `Bearer ${await token()}` };
-    const file = await findFile(auth);
-    const result = file ? await pull(auth, file, { pass: drivePass, mode: 'sync' }) : NOTHING;
-    const brought = result.added + result.keptBoth + result.removed + result.updated;
-    // Drive's file is the one this phone last uploaded, nothing came in, and nothing changed here since: skip it.
-    if (file?.modifiedTime && !drivePass && brought === 0 && syncState().uploaded === `${currentFingerprint()} ${file.modifiedTime}`) {
+  return oneAtATime(() =>
+    signedIn(async (auth) => {
+      const file = await findFile(auth);
+      const [sent, sentAt] = syncState().uploaded.split(' ');
+      const ours = !!file?.modifiedTime && !drivePass && sentAt === file.modifiedTime && isWhole();
+      const result = file && !ours ? await pull(auth, file, { pass: drivePass, mode: 'sync' }) : NOTHING;
+      // The very journal Drive has: done.
+      if (ours && sent === currentFingerprint()) {
+        setSettings({ lastDriveSync: Date.now() });
+        return result;
+      }
+      const snap = await exportSnapshot();
+      const modified = await upload(auth, file?.id ?? null, snap.bytes);
+      markExported('drive', snap.stamps);
+      setUploaded(modified ? `${snap.fingerprint} ${modified}` : '');
       setSettings({ lastDriveSync: Date.now() });
       return result;
-    }
-    const snap = await exportSnapshot();
-    const modified = await upload(auth, file?.id ?? null, snap.bytes);
-    markExported('drive', snap.stamps);
-    setUploaded(modified ? `${snap.fingerprint} ${modified}` : '');
-    setSettings({ lastDriveSync: Date.now() });
-    return result;
-  });
+    }),
+  );
 }
 
 /** Whether there is a Kural Heart backup in this Google account's Drive (signed in already). */
-export async function driveCopyExists(): Promise<boolean> {
-  const auth = { Authorization: `Bearer ${await token()}` };
-  return !!(await findFile(auth));
+export function driveCopyExists(): Promise<boolean> {
+  return signedIn(async (auth) => !!(await findFile(auth)));
 }
 
 /**
@@ -186,22 +216,26 @@ export async function driveCopyExists(): Promise<boolean> {
  * with. A restore, so every page in the copy comes back. Throws DriveError('passphrase') if [pass] doesn't open it.
  */
 export function openDriveCopy(pass: string): Promise<MergeResult> {
-  return oneAtATime(async () => {
-    const auth = { Authorization: `Bearer ${await token()}` };
-    const file = await findFile(auth);
-    return file ? pull(auth, file, { pass, mode: 'restore' }) : NOTHING;
-  });
+  return oneAtATime(() =>
+    signedIn(async (auth) => {
+      const file = await findFile(auth);
+      return file ? pull(auth, file, { pass, mode: 'restore' }) : NOTHING;
+    }),
+  );
 }
 
 /** Delete the copy in Drive (this phone's journal is untouched). Returns whether there was one. */
-export async function deleteDriveCopy(): Promise<boolean> {
-  const auth = { Authorization: `Bearer ${await token()}` };
-  const file = await findFile(auth);
-  if (!file) return false;
-  await call(`https://www.googleapis.com/drive/v3/files/${file.id}`, { method: 'DELETE', headers: auth });
-  forgetUpload();
-  setSettings({ lastDriveSync: 0 });
-  return true;
+export function deleteDriveCopy(): Promise<boolean> {
+  return oneAtATime(() =>
+    signedIn(async (auth) => {
+      const file = await findFile(auth);
+      if (!file) return false;
+      await call(`https://www.googleapis.com/drive/v3/files/${file.id}`, { method: 'DELETE', headers: auth });
+      forgetUpload();
+      setSettings({ lastDriveSync: 0 });
+      return true;
+    }),
+  );
 }
 
 /** Sign out of the current account and pick another (Google's account chooser). Returns the new email. */

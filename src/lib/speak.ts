@@ -125,8 +125,11 @@ export function stopReading() {
 
 /** Play a short sample in one phone voice, for choosing in Settings. */
 export async function tryVoice(v: Voice, sample: string, rate: number) {
-  generation++;
+  // A couplet being read stops for it, and its button says so.
+  stopReading();
+  const mine = generation;
   await Speech.stop();
+  if (mine !== generation) return;
   Speech.speak(sample, { voice: v.id, language: v.language, rate });
 }
 

@@ -1,6 +1,7 @@
-import { Group, drawAsImage } from '@shopify/react-native-skia';
+import { Group, drawAsImage, useCanvasRef } from '@shopify/react-native-skia';
 import { Image } from 'expo-image';
-import { useEffect, useState } from 'react';
+import { useFocusEffect } from 'expo-router';
+import { useCallback, useEffect, useState } from 'react';
 import type { ReactElement } from 'react';
 import { PixelRatio } from 'react-native';
 import type { StyleProp, ImageStyle } from 'react-native';
@@ -28,4 +29,19 @@ export function SkiaStill({ width, height, sig, children, style }: { width: numb
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [sig, width, height]);
   return <Image source={uri ? { uri } : undefined} style={[{ width, height }, style]} transition={uri ? 120 : 0} accessible={false} />;
+}
+
+/**
+ * For a chart that draws itself in and then stands still, so it has to stay a live canvas: painted again each time its
+ * page is opened, because Android throws the picture away while another tab is showing.
+ */
+export function useKeptCanvas() {
+  const canvas = useCanvasRef();
+  useFocusEffect(
+    useCallback(() => {
+      const again = [0, 120, 500].map((ms) => setTimeout(() => canvas.current?.redraw(), ms));
+      return () => again.forEach(clearTimeout);
+    }, [canvas]),
+  );
+  return canvas;
 }

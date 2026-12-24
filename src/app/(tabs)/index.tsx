@@ -1,5 +1,5 @@
-import { useRouter } from 'expo-router';
-import { useEffect, useRef, useState } from 'react';
+import { useFocusEffect, useRouter } from 'expo-router';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import type { ComponentRef } from 'react';
 import { Pressable, ScrollView, View, useWindowDimensions } from 'react-native';
 import Animated from 'react-native-reanimated';
@@ -11,7 +11,7 @@ import { PERIODS, anotherToday, pick, todayKural } from '@/lib/daily';
 import { longDate } from '@/lib/dates';
 import { useJournal } from '@/lib/journal';
 import { chapterOf, english, kural } from '@/lib/pack';
-import { useSettings } from '@/lib/settings';
+import { markRead, useSettings } from '@/lib/settings';
 import { readAloud, stopReading, useSpeaker } from '@/lib/speak';
 import { ActionRow, Avatar, KuralLeaf, LensQuestion, LinkPills, MeaningUnder, Rise, SmoothHeight, WisdomNote, useCrossfade, useScrollClamp } from '@/ui/common';
 import { ActionCard, Button, Icon, Silk, T } from '@/ui/parts';
@@ -27,7 +27,7 @@ const PERIOD_ICON: Record<string, IconName> = { vaigarai: 'moon', kaalai: 'sunri
 const LEAF_OVER = 36;
 
 export default function TodayScreen() {
-  const { c, L, tamil, tr, period, scale, type } = useUI();
+  const { c, L, tamil, tr, period, scale, type, morning } = useUI();
   const s = useSettings();
   const router = useRouter();
   const insets = useSafeAreaInsets();
@@ -39,6 +39,8 @@ export default function TodayScreen() {
   const [greetBottom, setGreetBottom] = useState(0);
   const [wordW, setWordW] = useState(0);
   const [labelW, setLabelW] = useState(0);
+  // Larger text leaves no room beside the palm for the time of day in both languages: the lead one stays.
+  const both = !tamil && scale * fontScale <= 1.1;
   const narrowW = Math.max(240, width * 0.62) - 20;
   const wide = scale * fontScale > 1.3 || Math.max(wordW, labelW) > narrowW;
   // A word wider than the whole screen (a long first name on a small phone) shrinks the greeting to fit, to 70% at most.
@@ -48,7 +50,7 @@ export default function TodayScreen() {
   const sceneH = Math.max(insets.top + 300, greetBottom + (wide ? 200 : 150));
   const scroll = useRef<ComponentRef<typeof ScrollView>>(null);
   useTabTop('index', () => scroll.current?.scrollTo({ y: 0, animated: true }));
-  const clampProps = useScrollClamp(scroll);
+  const clampProps = useScrollClamp(scroll, 'today');
   const { entries } = useJournal();
   const speaker = useSpeaker();
   const day = useToday();
@@ -65,7 +67,9 @@ export default function TodayScreen() {
   const [turnedFor, setTurnedFor] = useState<number | null>(null);
   const turned = turnedFor === k.n;
   const p = PERIODS[period];
-  const greeting = s.name ? `${tamil ? p.greetTa : p.greetEn},\n${s.name.split(' ')[0]}` : tamil ? p.greetTa : p.greetEn;
+  // நண்பகல் begins at ten, but in English it is still morning until noon.
+  const hello = tamil ? p.greetTa : morning ? 'Good morning' : p.greetEn;
+  const greeting = s.name ? `${hello},\n${s.name.split(' ')[0]}` : hello;
   const playing = speaker.speaking === k.n;
   // A new couplet fades out and in on the leaf and under it together, and the space they take eases to its new size.
   const [shownN, leafFade] = useCrossfade(k.n);
@@ -74,9 +78,16 @@ export default function TodayScreen() {
   useEffect(() => {
     stopReading();
   }, [k.n]);
+  // Today's couplet counts as read once it has been in front of you for a few seconds.
+  useFocusEffect(
+    useCallback(() => {
+      const t = setTimeout(() => markRead(k.n), 4000);
+      return () => clearTimeout(t);
+    }, [k.n]),
+  );
   const part = chapterOf(k).part;
   return (
-    <ScrollView ref={scroll} {...clampProps} contentContainerStyle={{ paddingBottom: 28 }}>
+    <ScrollView ref={scroll} {...clampProps} keyboardShouldPersistTaps="handled" contentContainerStyle={{ paddingBottom: 28 }}>
       {/* The scene of the hour, edge to edge under the status bar: sky behind the greeting, Valluvar reading under the
           palms in the corner. It is Today's picture, so Today has no kolam. */}
       {/* The box ends where the leaf begins; the painted scene runs on 36 under the leaf's top. (A negative margin on
@@ -108,7 +119,7 @@ export default function TodayScreen() {
           </View>
           <View onLayout={(e) => setLabelW(Math.ceil(e.nativeEvent.layout.width))} style={{ flexDirection: 'row', gap: 8 }}>
             <View style={{ width: 18 }} />
-            <T v="label" numberOfLines={1}>{tamil ? p.ta : `${p.en}  ·  ${p.ta}`}</T>
+            <T v="label" numberOfLines={1}>{both ? `${p.en}  ·  ${p.ta}` : tamil ? p.ta : p.en}</T>
           </View>
         </View>
         <Rise i={0} style={{ paddingLeft: 20, maxWidth: wide ? width - 20 : narrowW + 20 }}>
@@ -123,7 +134,7 @@ export default function TodayScreen() {
               <Icon name={PERIOD_ICON[period]} size={18} color={c.ink} />
               <T v="label" color={c.ink} numberOfLines={1} style={{ flexShrink: 1 }}>
                 {tamil ? p.ta : p.en}
-                {tamil ? null : `  ·  ${p.ta}`}
+                {both ? `  ·  ${p.ta}` : null}
               </T>
             </View>
           </View>

@@ -1,9 +1,10 @@
 import { useRouter } from 'expo-router';
+import { memo } from 'react';
 import { Pressable, View } from 'react-native';
 
 import { chapter } from '@/lib/pack';
 import type { Kural } from '@/lib/pack';
-import { toggleSaved, useSettings } from '@/lib/settings';
+import { toggleSaved } from '@/lib/settings';
 
 import { kuralRef, partColor } from './common';
 import { alpha } from './theme';
@@ -13,16 +14,15 @@ import { useUI } from './ui';
 
 /**
  * One couplet in a list: its number, the two lines flush left, and a star to save it. Inside a chapter the chapter
- * isn't repeated under each couplet; elsewhere (search, saved) it is.
+ * isn't repeated under each couplet; elsewhere (search, saved) it is. Opened from its chapter it is read in order, so
+ * the bookmark follows. The list says which are [saved], so one star redraws one row and not all of them.
  */
-export function KuralRow({ k, inChapter }: { k: Kural; inChapter?: boolean }) {
+export const KuralRow = memo(function KuralRow({ k, saved, inChapter }: { k: Kural; saved: boolean; inChapter?: boolean }) {
   const { c, tamil, tr } = useUI();
-  const s = useSettings();
   const router = useRouter();
-  const saved = s.saved.includes(k.n);
   return (
     <Pressable
-      onPress={() => router.push({ pathname: '/kural/[n]', params: { n: String(k.n) } })}
+      onPress={() => router.push({ pathname: '/kural/[n]', params: { n: String(k.n), ...(inChapter ? { on: '1' } : {}) } })}
       accessibilityRole="button"
       accessibilityLabel={`${tr('Kural', 'குறள்')} ${k.n}`}
       style={({ pressed }) => ({ marginHorizontal: 16, marginVertical: 5, borderRadius: 20, backgroundColor: pressed ? c.surface2 : c.surface, paddingTop: 6, paddingBottom: 14, paddingHorizontal: 14 })}>
@@ -43,4 +43,4 @@ export function KuralRow({ k, inChapter }: { k: Kural; inChapter?: boolean }) {
       <CoupletText a={k.a} b={k.b} max={20} min={15} color={c.ink} />
     </Pressable>
   );
-}
+});

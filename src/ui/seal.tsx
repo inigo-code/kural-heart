@@ -1,8 +1,9 @@
-import { Canvas, Circle, DashPathEffect, Group, LinearGradient, Path, RadialGradient, vec } from '@shopify/react-native-skia';
+import { Circle, DashPathEffect, Group, LinearGradient, Path, RadialGradient, vec } from '@shopify/react-native-skia';
 import { Text, View } from 'react-native';
 
 import type { Seal } from '@/lib/progress';
 
+import { SkiaStill } from './still';
 import { F, alpha, toneColors } from './theme';
 
 /** The seal medallion: brass rim, enamel face in its tone, ribbon tails, and the Tamil numeral over the digit. */
@@ -14,7 +15,8 @@ export function SealMedal({ seal, earned, size }: { seal: Seal; earned: boolean;
   const face = earned ? '#FFF4DF' : alpha(c1, 0.6);
   return (
     <View style={{ width: size, height: h }} accessible accessibilityLabel={seal.en}>
-      <Canvas style={{ width: size, height: h, position: 'absolute' }}>
+      {/* An image, not a live canvas: a canvas that never moves went blank whenever its tab was left and opened again. */}
+      <SkiaStill width={size} height={h} sig={`seal ${seal.tone} ${earned} ${size}`} style={{ position: 'absolute' }}>
         <Group transform={[{ scale: k }]}>
           {earned ? (
             <>
@@ -43,7 +45,7 @@ export function SealMedal({ seal, earned, size }: { seal: Seal; earned: boolean;
             </>
           )}
         </Group>
-      </Canvas>
+      </SkiaStill>
       <View style={{ width: size, height: size * (116 / 120), alignItems: 'center', justifyContent: 'center' }}>
         <Text allowFontScaling={false} style={{ fontFamily: F.serifTamil, fontSize: glyphSize, lineHeight: glyphSize * 1.5, color: face }}>
           {seal.glyph}

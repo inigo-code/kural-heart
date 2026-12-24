@@ -13,7 +13,7 @@ import { allEntries, deleteEntry, saveEntry, writtenDays } from './journal';
 import { planReminders } from './notify';
 import { newlyEarned, thread } from './progress';
 import type { Seal, Thread } from './progress';
-import { earnSeal, settings } from './settings';
+import { earnSeal, markRead, settings } from './settings';
 import { clearDeletion } from './syncState';
 import type { Entry } from './types';
 
@@ -40,12 +40,35 @@ const L = () => STRINGS[settings().tamil ? 'ta' : 'en'];
 /** Save a page and celebrate: a seal if one was earned, otherwise a quiet "Saved". */
 export async function savePage(e: Entry, after?: () => void) {
   await saveEntry(e);
+  // Whoever has written on a couplet has read it.
+  markRead(e.kural);
   refreshWidget();
   planReminders().catch(() => {});
   const fresh = sealsAfterSave();
   after?.();
   if (fresh.length) router.push({ pathname: '/award', params: { ids: fresh.map((s) => s.id).join(',') } });
   else toast(L().savedMsg);
+}
+
+/**
+ * Write was left without Save: what is on the page is kept all the same, and a new page can be let go of, or an edit
+ * undone ([before] is the page as it was).
+ */
+export async function leavePage(e: Entry, before?: Entry) {
+  await saveEntry(e);
+  markRead(e.kural);
+  refreshWidget();
+  planReminders().catch(() => {});
+  const fresh = sealsAfterSave();
+  if (fresh.length) return router.push({ pathname: '/award', params: { ids: fresh.map((s) => s.id).join(',') } });
+  const ta = settings().tamil;
+  if (before)
+    toast(L().savedMsg, {
+      label: L().undo,
+      // An edit made now, so a sync carries the undoing too.
+      run: () => void saveEntry({ ...before, updated: Date.now() }).then(() => refreshWidget()).catch(() => {}),
+    });
+  else toast(ta ? 'பக்கம் நாட்குறிப்பில் வைக்கப்பட்டது' : 'Kept in your journal', { label: ta ? 'வேண்டாம்' : 'Discard', run: () => void deletePage(e.id) });
 }
 
 /** Delete with undo: the page comes back if Undo is tapped. */

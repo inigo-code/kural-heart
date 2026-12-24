@@ -3,9 +3,10 @@
 
 import * as LocalAuthentication from 'expo-local-authentication';
 import { useSyncExternalStore } from 'react';
-import { AppState } from 'react-native';
+import { AppState, Keyboard } from 'react-native';
 
 import { settings } from './settings';
+import { stopReading } from './speak';
 
 let locked = true;
 let away = 0;
@@ -37,8 +38,54 @@ export async function awayFor<T>(work: () => Promise<T>): Promise<T> {
   }
 }
 
+function lock() {
+  // The screen underneath stays as it was, so nothing on it may go on by itself behind the lock.
+  Keyboard.dismiss();
+  stopReading();
+  set(true);
+}
+
+// The prompt that is open, if any. The PIN screen can be another app, so leaving while it is open says nothing yet:
+// what happens on the way back does (see below).
+let prompt = 0;
+let made = 0;
+let left = false;
+/** When Android was last told to clear a prompt. It shows no new one until the old one has gone. */
+let cleared = 0;
+/** When the last prompt was answered. */
+let answered = 0;
+const returns = new Set<() => void>();
+const wait = (ms: number) => new Promise((r) => setTimeout(r, ms));
+
+const clearPrompt = async () => {
+  prompt = 0;
+  cleared = Date.now();
+  await LocalAuthentication.cancelAuthenticate().catch(() => {});
+};
+
 AppState.addEventListener('change', (s) => {
-  if (s === 'background' && away === 0 && settings().lockOn) set(true);
+  if (s === 'background') {
+    if (prompt) left = true;
+    else if (away === 0 && settings().lockOn) lock();
+    return;
+  }
+  if (s !== 'active') return;
+  if (!prompt) {
+    // Coming back from the PIN screen itself is no return: cancelling there would ask again at once.
+    if (away === 0 && Date.now() - answered > 800) returns.forEach((r) => r());
+    return;
+  }
+  if (!left) return;
+  left = false;
+  // Back with a prompt still open. If it was the PIN screen, its answer comes at once. If the app was left with the
+  // prompt up, Android has dropped it and never answers: clear it, lock, and ask again.
+  const which = prompt;
+  setTimeout(async () => {
+    if (prompt !== which || AppState.currentState !== 'active') return;
+    await clearPrompt();
+    if (settings().lockOn && !locked) lock();
+    else returns.forEach((r) => r());
+  }, 700);
 });
 
 export function unlockNow() {
@@ -50,31 +97,41 @@ export async function canLock(): Promise<boolean> {
   return level !== LocalAuthentication.SecurityLevel.NONE;
 }
 
-// Prompts asked for and not yet answered. Android can lose a prompt asked for while the app is going to or coming from
-// the background: it never shows it and never answers, yet refuses every later one at once ('app_cancel') until it is
-// cleared, so Unlock seemed to do nothing. A prompt that is showing covers the screen, so a new request while one is
-// open means the open one was lost: clear it first.
-let open = 0;
-
+// Android can lose a prompt when the app is going to or coming from the background: it never shows it and never answers,
+// yet refuses every later one at once ('app_cancel') until it is cleared, and shows no new one until the old one is gone.
 async function ask(title: string) {
-  if (open > 0) await LocalAuthentication.cancelAuthenticate().catch(() => {});
-  open++;
+  if (prompt) await clearPrompt();
+  const which = (prompt = ++made);
+  left = false;
+  const rest = cleared + 600 - Date.now();
+  if (rest > 0) await wait(rest);
+  const opts = { promptMessage: title, disableDeviceFallback: false };
   try {
-    const opts = { promptMessage: title, disableDeviceFallback: false };
+    // Another prompt took over during the wait: that one asks.
+    if (prompt !== which) return { success: false as const };
     let r = await LocalAuthentication.authenticateAsync(opts);
-    if (!r.success && r.error === 'app_cancel' && AppState.currentState === 'active') {
+    if (!r.success && r.error === 'app_cancel' && prompt === which && AppState.currentState === 'active') {
+      cleared = Date.now();
       await LocalAuthentication.cancelAuthenticate().catch(() => {});
-      r = await LocalAuthentication.authenticateAsync(opts);
+      await wait(600);
+      if (prompt === which) r = await LocalAuthentication.authenticateAsync(opts);
     }
     return r;
   } finally {
-    open--;
+    if (prompt === which) {
+      prompt = 0;
+      answered = Date.now();
+      // Answered while the app is away: the PIN screen closing is followed by the app at once, going home isn't.
+      if (AppState.currentState !== 'active')
+        setTimeout(() => {
+          if (AppState.currentState !== 'active' && !prompt && away === 0 && settings().lockOn && !locked) lock();
+        }, 700);
+    }
   }
 }
 
 export async function authenticate(title: string): Promise<boolean> {
-  const r = await awayFor(() => ask(title));
-  return r.success;
+  return (await ask(title)).success;
 }
 
 /**
@@ -84,8 +141,8 @@ export async function authenticate(title: string): Promise<boolean> {
  */
 export function onEachReturn(work: () => void): () => void {
   if (AppState.currentState === 'active') work();
-  const sub = AppState.addEventListener('change', (s) => {
-    if (s === 'active' && away === 0) work();
-  });
-  return () => sub.remove();
+  returns.add(work);
+  return () => {
+    returns.delete(work);
+  };
 }

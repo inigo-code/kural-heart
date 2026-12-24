@@ -1,5 +1,6 @@
 import { useEffect, useState, useSyncExternalStore } from 'react';
 import { Pressable, View } from 'react-native';
+import Animated, { FadeInDown, FadeOut } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { T } from './parts';
@@ -34,7 +35,7 @@ export function ToastHost({ lift = 0 }: { lift?: number }) {
     () => current,
     () => current,
   );
-  const { c } = useUI();
+  const { c, still } = useUI();
   const insets = useSafeAreaInsets();
   const [, force] = useState(0);
   useEffect(() => {
@@ -42,10 +43,14 @@ export function ToastHost({ lift = 0 }: { lift?: number }) {
     const timer = setTimeout(() => clear(t.id), t.action ? 6000 : 2800);
     return () => clearTimeout(timer);
   }, [t]);
-  if (!t) return null;
+  // The outer box stays, so a message leaving has somewhere to fade out from.
   return (
     <View pointerEvents="box-none" style={{ position: 'absolute', left: 16, right: 16, bottom: insets.bottom + 16 + lift }}>
-      <View
+      {t ? (
+      <Animated.View
+        key={t.id}
+        entering={still ? undefined : FadeInDown.duration(200)}
+        exiting={still ? undefined : FadeOut.duration(140)}
         accessibilityLiveRegion="polite"
         style={{ backgroundColor: c.ink, borderRadius: 16, paddingHorizontal: 18, paddingVertical: 12, flexDirection: 'row', alignItems: 'center', elevation: 6 }}>
         <T v="bodyM" color={c.bg} style={{ flex: 1 }}>
@@ -64,7 +69,8 @@ export function ToastHost({ lift = 0 }: { lift?: number }) {
             </T>
           </Pressable>
         ) : null}
-      </View>
+      </Animated.View>
+      ) : null}
     </View>
   );
 }

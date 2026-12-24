@@ -1,16 +1,16 @@
 // "What's new" after every update (Heart Apps rule): bump ID and write its lines with each release or eas update.
 
 export const WHATS_NEW = {
-  id: 42,
+  id: 43,
   en: [
-    "Today's question and the other cards for a part are calm again, like the rest of the app, marked by a thin ribbon in the part's colour: moss for Virtue, indigo for Wealth, madder for Love.",
-    'The colours you can choose come from the same dyes: Indigo, Moss and Madder, beside Dawn. At night they glow like lamplight instead of pastel.',
-    "On the dark theme Today's sky follows the hour, in the same warm colours: a dim sun by day, and the moon only at night.",
+    'Turn from couplet to couplet with a swipe, and Continue reading now remembers where you left off, whatever else you opened since.',
+    'Write a page for a day you missed: pick it in the Journal’s calendar. Filters now work in the calendar, media and map too, and a tap ticks a checklist item on its page.',
+    'What you write is kept even if you leave without Save, backups are safer, the app lock is steadier, and search answers sooner. Your seals no longer vanish from Journey.',
   ],
-  // Tamil lines for the owner's review (written 2026-12-12).
+  // Tamil lines for the owner's review (written 2026-12-24).
   ta: [
-    'இன்றைய கேள்வியும் ஒவ்வொரு பாலுக்குமான அட்டைகளும் இனி செயலியின் மற்ற அட்டைகளைப் போல அமைதியாக; ஓரத்தில் அந்தப் பாலின் நிறத்தில் ஒரு மெல்லிய நாடா: அறத்துக்குப் பாசிப் பச்சை, பொருளுக்கு அவுரி நீலம், இன்பத்துக்கு மஞ்சிட்டிச் சிவப்பு.',
-    'நீங்கள் தேர்ந்தெடுக்கும் வண்ணங்களும் அதே சாயங்களிலிருந்து: விடியலுடன் நீலம், பாசி, மஞ்சிட்டி. இரவில் அவை விளக்கொளிபோல் மிளிர்கின்றன.',
-    'இருண்ட தோற்றத்திலும் இன்றைய வானம் நேரத்தைப் பின்பற்றுகிறது, அதே இதமான வண்ணங்களில்: பகலில் மங்கிய கதிரவன், இரவில் மட்டும் நிலா.',
+    'ஒரு குறளிலிருந்து அடுத்த குறளுக்கு விரலால் தள்ளிச் செல்லலாம். நடுவில் வேறு எதைத் திறந்தாலும், விட்ட இடத்திலிருந்து தொடர்ந்து படிக்கலாம்.',
+    'தவறவிட்ட நாளுக்கும் ஒரு பக்கம் எழுதலாம்: நாட்குறிப்பின் நாட்காட்டியில் அந்த நாளைத் தேர்ந்தெடுங்கள். வடிகட்டிகள் இனி நாட்காட்டி, படங்கள், வரைபடம் ஆகியவற்றிலும் செயல்படும்; பட்டியலில் ஒன்றைத் தொட்டால் அது குறிக்கப்படும்.',
+    'சேமிக்காமல் வெளியேறினாலும் நீங்கள் எழுதியது இருக்கும். காப்புப் பிரதிகளும் செயலிப் பூட்டும் இன்னும் நம்பகமானவை; தேடல் விரைவாக விடை தருகிறது. உங்கள் முத்திரைகள் இனி மறையாது.',
   ],
 };

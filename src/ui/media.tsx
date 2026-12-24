@@ -6,7 +6,8 @@ import { useEffect, useRef, useState } from 'react';
 import { ActivityIndicator, Pressable, View } from 'react-native';
 
 import { awayFor } from '@/lib/lock';
-import { addMediaFile, closeMedia, openMedia } from '@/lib/photos';
+import { addMediaFile, closeMedia, dropCopy, openMedia } from '@/lib/photos';
+import { stopReading } from '@/lib/speak';
 
 import { Dialog } from './common';
 import { Icon, T, TextLink } from './parts';
@@ -15,6 +16,19 @@ import { toast } from './toast';
 import { useUI } from './ui';
 
 const mmss = (s: number) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
+
+/** The voice note playing now: starting one, or a video, pauses it, so two never talk over each other. */
+let sounding: AudioPlayer | null = null;
+
+function hush(next: AudioPlayer | null = null) {
+  if (sounding && sounding !== next) {
+    try {
+      sounding.pause();
+    } catch {} // it has left the screen already
+  }
+  sounding = next;
+  stopReading();
+}
 
 /**
  * A voice note on a page: play and pause, how far along, and (while writing) remove. The player is made when Play is
@@ -27,25 +41,30 @@ export function AudioNote({ id, onRemove }: { id: string; onRemove?: () => void 
   const [opening, setOpening] = useState(false);
   const [st, setSt] = useState({ playing: false, at: 0, length: 0 });
   // Let go of the player when the note leaves the screen.
-  useEffect(
-    () => () => {
+  const gone = useRef(false);
+  useEffect(() => {
+    gone.current = false;
+    return () => {
+      gone.current = true;
+      if (sounding === player.current) sounding = null;
       try {
         player.current?.remove();
       } catch {}
       player.current = null;
-    },
-    [],
-  );
+    };
+  }, []);
   const toggle = async () => {
     const p0 = player.current;
     if (p0) {
       if (p0.playing) p0.pause();
       else {
         if (p0.duration && p0.currentTime >= p0.duration - 0.2) await p0.seekTo(0);
+        hush(p0);
         p0.play();
       }
       return;
     }
+    if (opening) return;
     setOpening(true);
     const uri = await openMedia(id, 'm4a');
     if (!uri) {
@@ -53,6 +72,7 @@ export function AudioNote({ id, onRemove }: { id: string; onRemove?: () => void 
       return toast(tr('This voice note can’t be opened.', 'இந்தக் குரல் குறிப்பைத் திறக்க இயலவில்லை.'));
     }
     await setAudioModeAsync({ allowsRecording: false, playsInSilentMode: true, shouldRouteThroughEarpiece: false }).catch(() => {});
+    if (gone.current) return; // the page was left while it opened
     const p = createAudioPlayer({ uri });
     p.loop = false;
     player.current = p;
@@ -67,6 +87,7 @@ export function AudioNote({ id, onRemove }: { id: string; onRemove?: () => void 
       setSt({ playing: s.playing, at: s.currentTime, length: s.duration || 0 });
     });
     setOpening(false);
+    hush(p);
     p.play();
   };
   const progress = st.length ? Math.min(1, st.at / st.length) : 0;
@@ -120,9 +141,14 @@ export function VoiceRecorder({ visible, onClose, onSaved }: { visible: boolean;
   async function start() {
     const ok = await awayFor(() => requestRecordingPermissionsAsync());
     if (!ok.granted) return toast(tr('Kural Heart needs the microphone to record.', 'பதிவு செய்ய ஒலிவாங்கி அனுமதி தேவை.'));
-    await setAudioModeAsync({ allowsRecording: true, playsInSilentMode: true });
-    await recorder.prepareToRecordAsync();
-    recorder.record();
+    hush();
+    try {
+      await setAudioModeAsync({ allowsRecording: true, playsInSilentMode: true });
+      await recorder.prepareToRecordAsync();
+      recorder.record();
+    } catch {
+      return toast(tr('Recording didn’t start. Another app may be using the microphone.', 'பதிவு தொடங்கவில்லை. வேறொரு செயலி ஒலிவாங்கியைப் பயன்படுத்தலாம்.'));
+    }
     setMs(0);
     setRecording(true);
   }
@@ -137,6 +163,7 @@ export function VoiceRecorder({ visible, onClose, onSaved }: { visible: boolean;
       toast(tr('The recording didn’t save.', 'பதிவு சேமிக்கப்படவில்லை.'));
     }
     setSaving(false);
+    setMs(0);
     onClose();
   }
   const cancel = async () => {
@@ -144,7 +171,9 @@ export function VoiceRecorder({ visible, onClose, onSaved }: { visible: boolean;
       setRecording(false);
       await recorder.stop().catch(() => {});
       await setAudioModeAsync({ allowsRecording: false }).catch(() => {});
+      if (recorder.uri) dropCopy(recorder.uri);
     }
+    setMs(0);
     onClose();
   };
   return (
@@ -203,6 +232,7 @@ export function VideoNote({ id, onRemove }: { id: string; onRemove?: () => void 
     const u = await openMedia(id, 'mp4');
     setOpening(false);
     if (!u) return toast(tr('This video can’t be opened.', 'இந்தக் காணொளியைத் திறக்க இயலவில்லை.'));
+    hush();
     setUri(u);
   };
   const remove = onRemove ? (

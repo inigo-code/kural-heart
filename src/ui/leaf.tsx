@@ -77,6 +77,9 @@ export function fitSize(available: number, widestAtMax: number, max: number, min
  * both lines until the longer one fits, as a scribe would write smaller. Measuring is a little generous, and Android
  * shrinks a line further itself if it still runs over, so a line can never spill.
  */
+/** Couplets measured already, by their lines, face and size: shown again (a list scrolled back), they size at once. */
+const measured = new Map<string, [number, number]>();
+
 export function CoupletText({ a, b, max = 27, min = 14, color, bold, fixed }: { a: string; b: string; max?: number; min?: number; color?: string; bold?: boolean; fixed?: boolean }) {
   const { c, scale: textScale } = useUI();
   // Share images keep their own sizes, whatever the text-size setting.
@@ -89,37 +92,45 @@ ${b}`;
   const [natural, setNatural] = useState<{ of: string; w: [number, number] }>({ of: '', w: [0, 0] });
   const top = max * scale;
   const bottom = min * scale;
-  const fresh = natural.of === lines;
-  const widest = fresh ? Math.max(natural.w[0], natural.w[1]) : 0;
+  const family = bold ? F.coupletBold : F.couplet;
+  const sig = `${family} ${top} ${lines}`;
+  const known = measured.get(sig);
+  const w = known ?? (natural.of === sig ? natural.w : [0, 0]);
+  const widest = w[0] && w[1] ? Math.max(w[0], w[1]) : 0;
   // 6% to spare: Tamil shaping does not scale exactly with the size.
   const size = width && widest ? fitSize(width * 0.94, widest, top, bottom) : top;
   // Unseen until its size is known, so a couplet never shows large and then shrinks (the jitter on a new couplet).
   // If a measurement never comes (it shouldn't), show it anyway after a moment rather than leave a blank leaf.
   const [late, setLate] = useState('');
+  const sized = width > 0 && widest > 0;
   useEffect(() => {
+    if (sized) return;
     const t = setTimeout(() => setLate(lines), 400);
     return () => clearTimeout(t);
-  }, [lines]);
-  const ready = (width > 0 && fresh && natural.w[0] > 0 && natural.w[1] > 0) || late === lines;
-  const family = bold ? F.coupletBold : F.couplet;
+  }, [lines, sized]);
+  const ready = sized || late === lines;
   const measure = (i: 0 | 1) => (e: { nativeEvent: { lines: { width: number }[] } }) => {
-    const w = Math.max(...e.nativeEvent.lines.map((l) => l.width), 0);
+    const got = Math.max(...e.nativeEvent.lines.map((l) => l.width), 0);
     setNatural((n) => {
-      const base: [number, number] = n.of === lines ? n.w : [0, 0];
-      if (n.of === lines && base[i] === w) return n;
-      return { of: lines, w: i === 0 ? [w, base[1]] : [base[0], w] };
+      const base: [number, number] = n.of === sig ? n.w : [0, 0];
+      if (n.of === sig && base[i] === got) return n;
+      const both: [number, number] = i === 0 ? [got, base[1]] : [base[0], got];
+      if (both[0] && both[1]) measured.set(sig, both);
+      return { of: sig, w: both };
     });
   };
   return (
     <View style={{ alignSelf: 'stretch' }} onLayout={(e) => setWidth(e.nativeEvent.layout.width)} accessible accessibilityLabel={`${a} ${b}`}>
-      <View style={{ position: 'absolute', opacity: 0, width: 4000, left: -8000 }} pointerEvents="none">
-        <Text allowFontScaling={false} onTextLayout={measure(0)} style={{ fontFamily: family, fontSize: top }}>
-          {a}
-        </Text>
-        <Text allowFontScaling={false} onTextLayout={measure(1)} style={{ fontFamily: family, fontSize: top }}>
-          {b}
-        </Text>
-      </View>
+      {known ? null : (
+        <View style={{ position: 'absolute', opacity: 0, width: 4000, left: -8000 }} pointerEvents="none">
+          <Text allowFontScaling={false} onTextLayout={measure(0)} style={{ fontFamily: family, fontSize: top }}>
+            {a}
+          </Text>
+          <Text allowFontScaling={false} onTextLayout={measure(1)} style={{ fontFamily: family, fontSize: top }}>
+            {b}
+          </Text>
+        </View>
+      )}
       {[a, b].map((line, i) => (
         <Text
           key={i}

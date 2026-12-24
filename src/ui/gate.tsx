@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { ScrollView, View } from 'react-native';
+import { BackHandler, Modal, ScrollView, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { today } from '@/lib/dates';
@@ -37,8 +37,8 @@ export function Onboarding() {
       <View style={{ height: 56, flexDirection: 'row', justifyContent: 'flex-end', paddingHorizontal: 12, alignItems: 'center' }}>
         {step < 3 ? <TextLink label={L.skip} color={c.ink3} onPress={() => setStep(3)} /> : null}
       </View>
-      <ScrollView contentContainerStyle={{ paddingHorizontal: 24, alignItems: 'center', paddingBottom: 12 }}>
-        <ArchValluvar state={step === 1 ? 'greeting' : step === 2 ? 'listening' : 'writing'} size={220} />
+      <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{ paddingHorizontal: 24, alignItems: 'center', paddingBottom: 12 }}>
+        <ArchValluvar state={step === 1 ? 'greeting' : step === 2 ? 'listening' : 'writing'} size={step === 3 ? 190 : 220} />
         <View style={{ height: 20 }} />
         {step === 1 ? (
           <>
@@ -104,7 +104,8 @@ export function Onboarding() {
         <Button label={step === 3 ? L.begin : L.next} onPress={next} style={{ alignSelf: 'stretch' }} />
         {step === 3 ? (
           <TextLink
-            label={tamil ? 'வேறொரு அலைபேசியிலிருந்து வருகிறீர்களா? நாட்குறிப்பை மீட்டெடுங்கள்' : 'Coming from another phone? Bring your journal back'}
+            center
+            label={tamil ? 'வேறொரு அலைபேசியிலிருந்து வருகிறீர்களா?\nநாட்குறிப்பை மீட்டெடுங்கள்' : 'Coming from another phone?\nBring your journal back'}
             onPress={() => {
               afterOnboarding.restore = true;
               finish();
@@ -113,6 +114,21 @@ export function Onboarding() {
         ) : null}
       </View>
     </View>
+  );
+}
+
+/**
+ * The lock over an app that is already open. It covers everything, open dialogs included, and leaves what is under it
+ * in place: unlocking returns to the very page and the very words, not to Today.
+ */
+export function LockCover() {
+  const { c } = useUI();
+  return (
+    <Modal visible animationType="none" onRequestClose={() => BackHandler.exitApp()} statusBarTranslucent navigationBarTranslucent>
+      <View style={{ flex: 1, backgroundColor: c.bg }}>
+        <LockScreen />
+      </View>
+    </Modal>
   );
 }
 
@@ -138,7 +154,7 @@ export function LockScreen() {
       </T>
       <View style={{ flex: 1 }} />
       <Button label={L.unlock} icon="lock" onPress={unlock} style={{ alignSelf: 'stretch' }} />
-      <T v="labelM" color={c.ink3} style={{ marginTop: 12 }}>
+      <T v="labelM" color={c.ink3} style={{ marginTop: 12, textAlign: 'center' }}>
         {L.lockedFoot}
       </T>
     </View>

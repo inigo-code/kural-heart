@@ -87,6 +87,8 @@ let loaded = false;
 /** Pages that are in the database but couldn't be opened here (a key or data problem), and whether opening failed. */
 let failed = 0;
 let broken = false;
+/** The ids of those pages. A merge that brings one back mends it. */
+let unopened = new Set<string>();
 const listeners = new Set<() => void>();
 let snapshot = { entries, loaded, failed, broken };
 
@@ -109,13 +111,40 @@ export function useJournal() {
 
 export const allEntries = () => entries;
 export const isLoaded = () => loaded;
+/** Whether every page is open in memory, so a copy written from it holds the whole journal. */
+export const isWhole = () => loaded && !broken && unopened.size === 0;
+
+// Every change to the journal runs after the one before it. Sealing a page takes a moment, so without this an earlier
+// autosave could land after a later one (losing the last words typed), a deleted draft could come back, and a page
+// saved while a sync was merging could be missed.
+let line: Promise<unknown> = Promise.resolve();
+
+function inTurn<T>(work: () => Promise<T>): Promise<T> {
+  const run = line.then(work);
+  line = run.catch(() => {});
+  return run;
+}
+
+/** Put a page, as just written to the database, into the list in memory. */
+function keep(e: Entry) {
+  const i = entries.findIndex((x) => x.id === e.id);
+  if (i >= 0) entries[i] = e;
+  else entries.push(e);
+  if (unopened.delete(e.id)) failed = unopened.size;
+}
+
+const inRange = (n: number) => Number.isInteger(n) && n >= 1 && n <= 1330;
 export const entryById = (id: string) => entries.find((e) => e.id === id);
 
 /**
  * Open every page. Returns how many rows couldn't be opened; throws if the journal itself couldn't be. Either way the
  * screens are told, so a problem shows as a problem rather than as an empty journal.
  */
-export async function loadJournal(): Promise<{ failed: number }> {
+export function loadJournal(): Promise<{ failed: number }> {
+  return inTurn(openAll);
+}
+
+async function openAll(): Promise<{ failed: number }> {
   type Row = { id: string; date: string; created: number; updated: number; kural: number; lens: number; period: string; body: Uint8Array };
   let rows: Row[];
   try {
@@ -128,21 +157,22 @@ export async function loadJournal(): Promise<{ failed: number }> {
     throw e;
   }
   const out: Entry[] = [];
-  let bad = 0;
+  const bad = new Set<string>();
   for (const r of rows) {
     try {
       const body = JSON.parse(fromUtf8(await open(new Uint8Array(r.body)))) as Record<string, unknown>;
       out.push(withBody({ id: r.id, date: r.date, created: r.created, updated: r.updated, kural: r.kural, lens: r.lens, period: r.period }, body));
     } catch {
-      bad++;
+      bad.add(r.id);
     }
   }
   entries = out;
   loaded = true;
-  failed = bad;
+  unopened = bad;
+  failed = bad.size;
   broken = false;
   publish();
-  return { failed: bad };
+  return { failed };
 }
 
 async function write(e: Entry) {
@@ -154,12 +184,12 @@ async function write(e: Entry) {
   );
 }
 
-export async function saveEntry(e: Entry) {
-  await write(e);
-  const i = entries.findIndex((x) => x.id === e.id);
-  if (i >= 0) entries[i] = e;
-  else entries.push(e);
-  publish();
+export function saveEntry(e: Entry): Promise<void> {
+  return inTurn(async () => {
+    await write(e);
+    keep(e);
+    publish();
+  });
 }
 
 /** Star or unstar a page. */
@@ -168,21 +198,27 @@ export function toggleStar(e: Entry) {
 }
 
 /** Delete a page. One that had already been backed up or synced leaves a tombstone, so a sync doesn't bring it back. */
-export async function deleteEntry(id: string): Promise<Entry | undefined> {
-  const e = entries.find((x) => x.id === id);
-  if (!e) return undefined;
-  await (await database()).runAsync('DELETE FROM entries WHERE id = ?', [id]);
-  recordDeletion(id);
-  entries = entries.filter((x) => x.id !== id);
-  publish();
-  return e;
+export function deleteEntry(id: string): Promise<Entry | undefined> {
+  return inTurn(async () => {
+    const e = entries.find((x) => x.id === id);
+    if (!e) return undefined;
+    await (await database()).runAsync('DELETE FROM entries WHERE id = ?', [id]);
+    recordDeletion(id);
+    entries = entries.filter((x) => x.id !== id);
+    publish();
+    return e;
+  });
 }
 
-export async function deleteAllEntries() {
-  await (await database()).runAsync('DELETE FROM entries');
-  clearSyncState();
-  entries = [];
-  publish();
+export function deleteAllEntries(): Promise<void> {
+  return inTurn(async () => {
+    await (await database()).runAsync('DELETE FROM entries');
+    clearSyncState();
+    entries = [];
+    unopened = new Set();
+    failed = 0;
+    publish();
+  });
 }
 
 /**
@@ -225,12 +261,30 @@ export function decide(mine: Entry | undefined, e: Entry | undefined, exported: 
  * Merge pages from a backup or the Drive copy, with its tombstones. Returns what changed here, and [held]: the
  * incoming versions this phone now has exactly, which the copy they came from is known to hold too.
  */
-export async function mergeEntries(
+export function mergeEntries(
   incoming: Entry[],
   incomingDeleted: Record<string, number>,
   mode: MergeMode,
   where: 'drive' | 'any',
 ): Promise<{ result: MergeResult; held: Record<string, number> }> {
+  return inTurn(() => merge(incoming, incomingDeleted, mode, where));
+}
+
+async function merge(
+  incoming: Entry[],
+  incomingDeleted: Record<string, number>,
+  mode: MergeMode,
+  where: 'drive' | 'any',
+): Promise<{ result: MergeResult; held: Record<string, number> }> {
+  // What is kept lands in the database and in the list together; the screens hear of it once, at the end.
+  const put = async (e: Entry) => {
+    await write(e);
+    keep(e);
+  };
+  const drop = async (id: string) => {
+    await d.runAsync('DELETE FROM entries WHERE id = ?', [id]);
+    entries = entries.filter((x) => x.id !== id);
+  };
   const tombs = { ...tombstones() };
   // Sync: both phones' deletions, the later time winning.
   if (mode === 'sync') for (const [id, at] of Object.entries(prune(incomingDeleted))) if (!(tombs[id] >= at)) tombs[id] = at;
@@ -239,42 +293,43 @@ export async function mergeEntries(
   const held: Record<string, number> = {};
   const seen = new Set<string>();
   for (const e of incoming) {
-    if (seen.has(e.id)) continue;
+    // A page no copy of the app could have written (a damaged file) is left out rather than breaking a screen.
+    if (seen.has(e.id) || !inRange(e.kural) || !/^\d{4}-\d{2}-\d{2}$/.test(e.date) || !Number.isFinite(e.created) || !Number.isFinite(e.updated)) continue;
     seen.add(e.id);
     const mine = entries.find((x) => x.id === e.id);
     const v = decide(mine, e, baseline(e.id, where), tombs[e.id], mode);
     if (v === 'add') {
       // Restoring a page deleted here: it becomes an edit made now, so the deletion can't win it back on a later sync.
-      if (mode === 'restore' && tombs[e.id] != null) await write({ ...e, updated: Date.now() });
+      if (mode === 'restore' && tombs[e.id] != null) await put({ ...e, updated: Date.now() });
       else {
-        await write(e);
+        await put(e);
         held[e.id] = e.updated;
       }
       result.added++;
     } else if (v === 'take') {
-      await write(e);
+      await put(e);
       held[e.id] = e.updated;
       result.updated++;
     } else if (v === 'both') {
       // A copy kept on an earlier, unfinished sync isn't kept a second time.
       if (!entries.some((x) => x.created === e.created && x.updated === e.updated && x.text === e.text)) {
-        await write({ ...e, id: uuid() });
+        await put({ ...e, id: uuid() });
         result.keptBoth++;
       }
     } else if (v === 'remove') {
-      await d.runAsync('DELETE FROM entries WHERE id = ?', [e.id]);
+      await drop(e.id);
       result.removed++;
     } else if (v === 'keep' && mine?.updated === e.updated) held[e.id] = e.updated;
     if (mode === 'restore') delete tombs[e.id];
   }
   // Pages here that the other phone deleted, and that weren't in its copy at all.
   if (mode === 'sync')
-    for (const mine of entries)
+    for (const mine of [...entries])
       if (!seen.has(mine.id) && decide(mine, undefined, undefined, tombs[mine.id], mode) === 'remove') {
-        await d.runAsync('DELETE FROM entries WHERE id = ?', [mine.id]);
+        await drop(mine.id);
         result.removed++;
       }
-  await loadJournal();
+  publish();
   // A page still here was edited after its deletion; that tombstone is spent.
   for (const e of entries) if (tombs[e.id] != null && e.updated > tombs[e.id]) delete tombs[e.id];
   setTombstones(tombs);

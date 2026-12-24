@@ -12,6 +12,7 @@ import { addPhoto } from '@/lib/photos';
 import { setSettings, useSettings } from '@/lib/settings';
 import { Avatar, Field } from '@/ui/common';
 import { Button, Group, Page, Row, SectionLabel, TextLink } from '@/ui/parts';
+import { toast } from '@/ui/toast';
 import { useUI } from '@/ui/ui';
 
 export default function ProfileScreen() {
@@ -34,7 +35,11 @@ export default function ProfileScreen() {
     const r = await awayFor(() => ImagePicker.launchImageLibraryAsync({ mediaTypes: ['images'], allowsEditing: true, aspect: [1, 1], quality: 1 }));
     if (r.canceled) return;
     const a = r.assets[0];
-    setSettings({ avatar: await addPhoto(a.uri, a.width, a.height) });
+    try {
+      setSettings({ avatar: await addPhoto(a.uri, a.width, a.height) });
+    } catch {
+      toast(tr('That photo couldn’t be added.', 'அந்தப் படத்தைச் சேர்க்க இயலவில்லை.'));
+    }
   };
   return (
     <Page title={tr('Your profile', 'உங்கள் சுயவிவரம்')} onBack={save}>

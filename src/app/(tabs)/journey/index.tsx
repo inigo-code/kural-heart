@@ -38,16 +38,18 @@ export default function JourneyScreen() {
   const insets = useSafeAreaInsets();
   const scroll = useRef<ComponentRef<typeof ScrollView>>(null);
   useTabTop('journey', () => scroll.current?.scrollTo({ y: 0, animated: true }));
-  const clampProps = useScrollClamp(scroll);
+  const clampProps = useScrollClamp(scroll, 'journey');
   const { entries } = useJournal();
   const t = useToday();
   const thread = currentThread(t);
   const [openSeal, setOpenSeal] = useState<Seal | null>(null);
   const written = useMemo(() => new Set(entries.map((e) => e.date)), [entries]);
   const chaptersWritten = useMemo(() => new Set(entries.map((e) => kural(e.kural).c)), [entries]);
-  const since = s.startedOn ? `${parseDay(s.startedOn).getDate()} ${monthName(parseDay(s.startedOn).getMonth(), tamil)}` : null;
+  const start = s.startedOn ? parseDay(s.startedOn) : null;
+  // The year too, once it isn't this one.
+  const since = start ? `${start.getDate()} ${monthName(start.getMonth(), tamil)}${start.getFullYear() === Number(t.slice(0, 4)) ? '' : ` ${start.getFullYear()}`}` : null;
   return (
-    <ScrollView ref={scroll} {...clampProps} contentContainerStyle={{ paddingBottom: 28 }}>
+    <ScrollView ref={scroll} {...clampProps} keyboardShouldPersistTaps="handled" contentContainerStyle={{ paddingBottom: 28 }}>
       {/* A short slice of the scene of the hour, edge to edge: the title on the sky, Valluvar walking on with you (or
           celebrating, on a day you've written) on the hills. */}
       <View onLayout={(e) => setHeadH(Math.ceil(e.nativeEvent.layout.height))} style={{ minHeight: insets.top + 196 }}>
@@ -58,8 +60,9 @@ export default function JourneyScreen() {
         <View style={{ paddingTop: insets.top + 12, paddingLeft: 20, paddingBottom: wide ? 150 : 96, maxWidth: wide ? width - 20 : Math.max(220, width - 150) }}>
           <T v="display">{L.journey}</T>
           {since ? (
-            <T v="label" color={c.ink}>
-              {L.since(since)}
+            // Narrow enough to end before the palms, the date kept in one piece.
+            <T v="label" color={c.ink} style={wide ? null : { maxWidth: Math.max(168, width * (tamil ? 0.48 : 0.43)) }}>
+              {L.since(since.replace(/ /g, '\u00A0'))}
             </T>
           ) : null}
         </View>
@@ -80,7 +83,7 @@ export default function JourneyScreen() {
                   </View>
                 ))}
             </View>
-            <T v="bodyM" color={c.ink2} style={{ flexShrink: 1, minWidth: 120 }}>
+            <T v="bodyM" color={c.ink2} style={{ flexGrow: 1, flexShrink: 1, flexBasis: 160 }}>
               {L.threadUnit(thread.days)}
             </T>
           </View>

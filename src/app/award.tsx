@@ -1,8 +1,10 @@
 import { useLocalSearchParams, useRouter } from 'expo-router';
+import { useEffect } from 'react';
 import { View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { SEALS } from '@/lib/progress';
+import { doneTouch } from '@/lib/touch';
 import { Button, T } from '@/ui/parts';
 import { SealMedal } from '@/ui/seal';
 import { useUI } from '@/ui/ui';
@@ -14,6 +16,7 @@ export default function AwardScreen() {
   const { c, L, tamil } = useUI();
   const router = useRouter();
   const insets = useSafeAreaInsets();
+  useEffect(() => doneTouch(), []);
   const seals = (ids ?? '')
     .split(',')
     .map((id) => SEALS.find((x) => x.id === id))

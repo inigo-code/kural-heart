@@ -7,7 +7,7 @@ import { Directory, File } from 'expo-file-system';
 import { fromBase64, fromUtf8, toBase64, utf8 } from './bytes';
 import { openBackup, sealBackup, storedPassphrase } from './crypto';
 import { longDate } from './dates';
-import { allEntries, entryFromJson, entryToJson, mergeEntries } from './journal';
+import { allEntries, entryFromJson, entryToJson, isLoaded, isWhole, loadJournal, mergeEntries } from './journal';
 import type { MergeMode, MergeResult } from './journal';
 import { kural, questionOfPage } from './pack';
 import { hasStored, mediaBytes, photoJpeg, putJpeg, putMediaBytes } from './photos';
@@ -16,6 +16,10 @@ import { markExported, tombstones } from './syncState';
 import type { Entry } from './types';
 
 export const FILE_NAME = 'Kural Heart backup.khb';
+/** The new copy while it is being written: the old one goes only once this is safely in the folder. */
+const NEW_NAME = 'Kural Heart backup (new).khb';
+/** A backup already in the folder that this phone didn't write (an old phone's, say) is kept under this name. */
+const EARLIER_NAME = 'Kural Heart backup (earlier).khb';
 
 // Syncs, backups and restores run one after another: the nightly run at start and a tap on "Sync now" would otherwise
 // both read, merge and upload at once.
@@ -105,16 +109,50 @@ export async function importBytes(bytes: Uint8Array, opts: { pass?: string; mode
   return mergeEntries((o.entries ?? []).map(entryFromJson), deleted, opts.mode, opts.where);
 }
 
-/** Write the backup into the chosen folder. Returns the file's size in bytes. */
+const filesNamed = (dir: Directory, ...names: string[]) => dir.list().filter((f): f is File => f instanceof File && names.includes(f.name));
+
+/** Write a new file and check that all of it arrived. */
+function writeWhole(dir: Directory, name: string, bytes: Uint8Array) {
+  const file = dir.createFile(name, 'application/octet-stream');
+  file.write(bytes);
+  // Some folders (cloud ones) don't say how large a file is yet; only a size that is there and wrong is a failure.
+  if (file.size && file.size !== bytes.length) throw new Error('The backup was only partly written.');
+}
+
+/**
+ * Write the backup into the chosen folder. Returns the file's size in bytes.
+ *
+ * The file is never written over: Android leaves the old file's tail in place under a shorter new one, which made a
+ * backup that had grown smaller (photos removed) impossible to open. And whatever happens midway (the phone turns
+ * off, the folder fills up), one whole copy is always in the folder.
+ */
 export function backupNow(): Promise<number> {
   return oneAtATime(async () => {
     const folder = settings().backupFolder;
     if (!folder) throw new Error('Choose a folder first.');
-    const snap = await exportSnapshot();
     const dir = new Directory(folder);
-    let file = dir.list().find((f): f is File => f instanceof File && f.name === FILE_NAME);
-    if (!file) file = dir.createFile(FILE_NAME, 'application/octet-stream');
-    file.write(snap.bytes);
+    if (!isLoaded()) await loadJournal();
+    const there = filesNamed(dir, FILE_NAME, NEW_NAME);
+    if (!isWhole()) {
+      // Some pages can't be opened on this phone. The copy in the folder may be the only one that has them: bring
+      // them back from it first, so the new copy doesn't leave them out.
+      for (const f of there) await importBytes(await f.bytes(), { mode: 'sync', where: 'any' });
+    } else if (there.length && !settings().lastBackup) {
+      // The first backup to this folder, and there is one here already: another phone's, or this one's before the app
+      // was installed again. It may be the only copy of that journal, so it is set aside, never replaced.
+      const old = there.find((f) => f.name === FILE_NAME) ?? there[0];
+      if (!filesNamed(dir, EARLIER_NAME).length) writeWhole(dir, EARLIER_NAME, await old.bytes());
+    }
+    const snap = await exportSnapshot();
+    // A new copy left by a backup that was cut short; the finished one is still there beside it.
+    const finished = there.some((f) => f.name === FILE_NAME);
+    if (finished) for (const f of filesNamed(dir, NEW_NAME)) f.delete();
+    if (there.length) {
+      if (finished) writeWhole(dir, NEW_NAME, snap.bytes);
+      for (const f of filesNamed(dir, FILE_NAME)) f.delete();
+    }
+    writeWhole(dir, FILE_NAME, snap.bytes);
+    for (const f of filesNamed(dir, NEW_NAME)) f.delete();
     markExported('folder', snap.stamps);
     setSettings({ lastBackup: Date.now() });
     return snap.bytes.length;
@@ -125,11 +163,10 @@ export function backupNow(): Promise<number> {
 export function deleteFolderBackup(): boolean {
   const folder = settings().backupFolder;
   if (!folder) return false;
-  const file = new Directory(folder).list().find((f): f is File => f instanceof File && f.name === FILE_NAME);
-  if (!file) return false;
-  file.delete();
+  const files = filesNamed(new Directory(folder), FILE_NAME, NEW_NAME);
+  for (const f of files) f.delete();
   setSettings({ lastBackup: 0 });
-  return true;
+  return files.length > 0;
 }
 
 /** Stop backing up to the folder; the file already there stays. */
@@ -140,7 +177,8 @@ export function forgetBackupFolder() {
 export async function pickBackupFolder(): Promise<string | null> {
   try {
     const d = await Directory.pickDirectoryAsync();
-    setSettings({ backupFolder: d.uri });
+    // Another folder has no backup of this phone's yet, whatever the last one had.
+    setSettings((s) => (s.backupFolder === d.uri ? {} : { backupFolder: d.uri, lastBackup: 0 }));
     return d.uri;
   } catch {
     return null;
@@ -149,7 +187,13 @@ export async function pickBackupFolder(): Promise<string | null> {
 
 /** Restore a picked backup file: its pages come back, even ones deleted here since. */
 export function restoreFrom(file: File, pass: string): Promise<MergeResult> {
-  return oneAtATime(async () => (await importBytes(await file.bytes(), { pass, mode: 'restore', where: 'any' })).result);
+  return oneAtATime(async () => {
+    const { result, held } = await importBytes(await file.bytes(), { pass, mode: 'restore', where: 'any' });
+    // What this phone now holds just as the file does, so restoring the same file again after an edit knows which of
+    // the two is the edit, rather than keeping both.
+    markExported('folder', held, false);
+    return result;
+  });
 }
 
 export async function pickBackupFile(): Promise<File | null> {
@@ -162,7 +206,7 @@ export async function pickBackupFile(): Promise<File | null> {
  * the details, then the words. Not encrypted: the screen says so. [feeling] names a feeling by its id.
  */
 export function journalAsText(feeling: (id: string) => string | null = () => null): string {
-  const lines: string[] = [`Kural Heart · ${allEntries().length} pages`, ''];
+  const lines: string[] = [`Kural Heart · ${allEntries().length} ${allEntries().length === 1 ? 'page' : 'pages'}`, ''];
   for (const e of allEntries()) {
     const k = kural(e.kural);
     const at = new Date(e.created);

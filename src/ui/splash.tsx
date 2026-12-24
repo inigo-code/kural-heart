@@ -2,6 +2,7 @@ import { Image } from 'expo-image';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Animated, PixelRatio, StyleSheet, Text, View, useColorScheme } from 'react-native';
 
+import { settings } from '@/lib/settings';
 import { Valluvar, valluvarImage } from '@/valluvar/Valluvar';
 
 import { KolamBand, SikkuThreshold } from './kolam';
@@ -20,6 +21,8 @@ export function SplashOverlay({ ready, shown, onDone }: { ready: boolean; shown:
   useEffect(() => {
     if (shown && !shownAt.current) shownAt.current = Date.now();
   }, [shown]);
+  // The first time he takes his time; after that, just long enough for his wink.
+  const [first] = useState(() => !settings().onboarded);
   // A still Valluvar drawn at once, under the moving one, for the moment before the first animated frame.
   const [still0] = useState(() => valluvarImage('greeting', Math.round(220 * PixelRatio.get())));
   // The still goes the moment the moving Valluvar draws: left under him, his waving arm showed twice, like an
@@ -42,12 +45,12 @@ export function SplashOverlay({ ready, shown, onDone }: { ready: boolean; shown:
   const bg = tint.interpolate({ inputRange: [0, 1], outputRange: [nativeBg, c.bg] });
   useEffect(() => {
     if (!ready || !shown) return;
-    const hold = Math.max(0, (still ? 500 : 2400) - (Date.now() - (shownAt.current || Date.now())));
+    const hold = Math.max(0, (still ? 500 : first ? 2400 : 1500) - (Date.now() - (shownAt.current || Date.now())));
     const t = setTimeout(() => {
       Animated.timing(fade, { toValue: 0, duration: still ? 120 : 380, useNativeDriver: true }).start(() => onDone());
     }, hold);
     return () => clearTimeout(t);
-  }, [ready, shown, still, fade, onDone]);
+  }, [ready, shown, still, first, fade, onDone]);
   return (
     <Animated.View style={[StyleSheet.absoluteFill, { backgroundColor: bg, opacity: fade, alignItems: 'center', justifyContent: 'center' }]} accessibilityLabel="Kural Heart">
       <View style={{ width: 230, height: 230, alignItems: 'center', justifyContent: 'flex-end' }}>

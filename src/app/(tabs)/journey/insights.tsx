@@ -19,6 +19,7 @@ import { MOODS, Rise, moodTint } from '@/ui/common';
 import { AthangudiCorner, MayilBorder } from '@/ui/kolam';
 import { Card, Icon, Page, SectionLabel, T, raised } from '@/ui/parts';
 import type { IconName } from '@/ui/parts';
+import { useKeptCanvas } from '@/ui/still';
 import { alpha } from '@/ui/theme';
 import { useToday, useUI } from '@/ui/ui';
 import { Valluvar } from '@/valluvar/Valluvar';
@@ -80,6 +81,7 @@ function TrendChart({ values, labels, color, onPick }: { values: number[]; label
   const { c } = useUI();
   // The line draws itself from left to right, and the fill under it fades up with it.
   const draw = useDrawIn(values.join(','));
+  const canvas = useKeptCanvas();
   const [width, setWidth] = useState(0);
   const [pick, setPick] = useState<number | null>(null);
   const height = 150;
@@ -119,7 +121,7 @@ function TrendChart({ values, labels, color, onPick }: { values: number[]; label
         accessibilityRole="adjustable"
         accessibilityLabel={labels.map((l, i) => `${l}: ${values[i]}`).join(', ')}>
         {width ? (
-          <Canvas style={{ width, height }} pointerEvents="none">
+          <Canvas ref={canvas} style={{ width, height }} pointerEvents="none">
             <Line p1={vec(0, top)} p2={vec(width, top)} color={alpha(c.ink3, 0.28)} strokeWidth={1}>
               <DashPathEffect intervals={[3, 5]} />
             </Line>
@@ -297,6 +299,7 @@ function Heatmap({ words, written, weeks, onPick, picked }: { words: Map<Day, nu
 function BookRings({ done }: { done: Record<Part, number> }) {
   const { c, tr, tamil } = useUI();
   const sweepIn = useDrawIn(`${done.aram} ${done.porul} ${done.inbam}`, 1100);
+  const canvas = useKeptCanvas();
   const size = 128;
   const stroke = 12;
   const gap = 5;
@@ -304,7 +307,7 @@ function BookRings({ done }: { done: Record<Part, number> }) {
   const ink = (p: Part) => (c.isNight ? BOOK_INK[p].night : BOOK_INK[p].day);
   return (
     <View style={{ flexDirection: 'row', alignItems: 'center', gap: 18 }}>
-      <Canvas style={{ width: size, height: size }}>
+      <Canvas ref={canvas} style={{ width: size, height: size }}>
         {BOOKS.map((p, i) => {
           const r = size / 2 - stroke / 2 - i * (stroke + gap);
           const all = total(p);
@@ -457,7 +460,8 @@ export default function InsightsScreen() {
       total,
       average: list.length ? Math.round(total / list.length) : 0,
       longest: list.reduce((a, e) => Math.max(a, wordCount(e.text)), 0),
-      change: range !== 'all' && before > 0 ? Math.round(((total - before) / before) * 100) : null,
+      // Left out when the time before had almost nothing to compare with: "6486% more" says nothing.
+      change: range !== 'all' && before > 0 && total <= before * 4 ? Math.round(((total - before) / before) * 100) : null,
       values,
       labels,
       moods,

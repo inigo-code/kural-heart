@@ -18,6 +18,7 @@ import { KolamBand, MayilBorder } from '@/ui/kolam';
 import { CoupletText } from '@/ui/leaf';
 import { Button, Choice, Page, SectionLabel, SwitchRow, T } from '@/ui/parts';
 import { F, alpha } from '@/ui/theme';
+import { toast } from '@/ui/toast';
 import { useUI } from '@/ui/ui';
 import { valluvarImage } from '@/valluvar/Valluvar';
 
@@ -81,7 +82,9 @@ export default function ShareScreen() {
     try {
       const uri = await captureRef(ref, { format: 'png', quality: 1, result: 'tmpfile' });
       await Sharing.shareAsync(uri, { mimeType: 'image/png', dialogTitle: L.shareTitle });
-    } catch {}
+    } catch {
+      toast(tr('The picture couldn’t be made. Try again.', 'படத்தை உருவாக்க இயலவில்லை. மீண்டும் முயலுங்கள்.'));
+    }
     setBusy(false);
   };
   return (

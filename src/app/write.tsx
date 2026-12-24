@@ -3,14 +3,15 @@ import * as ImagePicker from 'expo-image-picker';
 import * as IntentLauncher from 'expo-intent-launcher';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useEffect, useRef, useState } from 'react';
-import { Pressable, ScrollView, TextInput, View } from 'react-native';
+import type { ComponentRef } from 'react';
+import { AppState, Pressable, ScrollView, TextInput, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { savePage } from '@/lib/actions';
+import { leavePage, savePage } from '@/lib/actions';
 import { periodAt, todayKural } from '@/lib/daily';
-import { dayOf, longDate, parseDay, today } from '@/lib/dates';
+import { dayOf, longDate, parseDay, shortDate, today } from '@/lib/dates';
 import type { Day } from '@/lib/dates';
-import { allTags, deleteEntry, entryById, saveEntry, useJournal } from '@/lib/journal';
+import { allEntries, allTags, deleteEntry, entryById, saveEntry, useJournal } from '@/lib/journal';
 import { awayFor } from '@/lib/lock';
 import { planReminders } from '@/lib/notify';
 import { addMediaFile, addPhoto } from '@/lib/photos';
@@ -33,22 +34,35 @@ import { chapterOf, kural, questionFor, questionOfPage } from '@/lib/pack';
 type Sel = { start: number; end: number };
 
 export default function WriteScreen() {
-  const params = useLocalSearchParams<{ kural?: string; id?: string }>();
-  const { c, L, tamil, tr, scale } = useUI();
+  // [date]: a day in the past picked in the Journal's calendar. With nothing at all (the widget's and the reminder's
+  // Write), the page is today's on today's couplet: the one already begun, if there is one.
+  const params = useLocalSearchParams<{ kural?: string; id?: string; date?: string }>();
+  const { c, L, tamil, tr, scale, still } = useUI();
   const s = useSettings();
   const router = useRouter();
   const insets = useSafeAreaInsets();
   const { entries } = useJournal();
-  const [existing] = useState(() => (params.id ? entryById(params.id) : undefined));
+  const [existing] = useState(() => {
+    if (params.id) return entryById(params.id);
+    if (params.kural || params.date) return undefined;
+    const n = todayKural();
+    return allEntries().find((e) => e.date === today() && e.kural === n);
+  });
   const [base] = useState<Entry>(() => {
     if (existing) return existing;
     const now = Date.now();
+    const on = params.date && params.date < today() ? params.date : today();
+    // A past day's page is set at this time of that day, on the couplet that day had.
+    const at = parseDay(on);
+    const clock = new Date(now);
+    at.setHours(clock.getHours(), clock.getMinutes(), 0, 0);
+    const asked = Number(params.kural);
     return {
       id: uuid(),
-      date: today(),
-      created: now,
+      date: on,
+      created: on === today() ? now : at.getTime(),
       updated: now,
-      kural: Number(params.kural) || todayKural(),
+      kural: asked >= 1 && asked <= 1330 ? asked : (s.dayLog[on] ?? todayKural()),
       lens: s.lastLens,
       period: periodAt(),
       mood: null,
@@ -79,6 +93,10 @@ export default function WriteScreen() {
   const [photos, setPhotos] = useState<string[]>(base.photos);
   const [audio, setAudio] = useState<string[]>(base.audio);
   const [videos, setVideos] = useState<string[]>(base.videos);
+  // What was just added sits under the buttons, often below the fold: the page moves to it, so it is seen to be there.
+  const scroll = useRef<ComponentRef<typeof ScrollView>>(null);
+  const mediaY = useRef(0);
+  const showAdded = () => void setTimeout(() => scroll.current?.scrollTo({ y: Math.max(0, mediaY.current - 220), animated: !still }), 350);
   const [recording, setRecording] = useState(false);
   const [videoBusy, setVideoBusy] = useState(false);
   const [typing, setTyping] = useState(false);
@@ -115,13 +133,23 @@ export default function WriteScreen() {
   const latest = useRef(current);
   latest.current = current;
 
-  const autosave = (e: Entry = latest.current()) => {
-    if (e.text || e.photos.length || e.audio.length || e.videos.length) {
-      saveEntry(e).then(() => {
+  // Changes not yet saved, and whether anything was changed at all this time.
+  const dirty = useRef(false);
+  const touched = useRef(false);
+  const notSaved = () => toast(tr('This couldn’t be saved. Check that your phone has free space, and try again.', 'இதைச் சேமிக்க இயலவில்லை. அலைபேசியில் இடம் உள்ளதா எனப் பார்த்து மீண்டும் முயலுங்கள்.'));
+  const autosave = () => {
+    const e = latest.current();
+    if (done.current || !(e.text || e.photos.length || e.audio.length || e.videos.length)) return;
+    dirty.current = false;
+    saveEntry(e)
+      .then(() => {
         savedOnce.current = true;
         setDraftShown(true);
+      })
+      .catch(() => {
+        dirty.current = true;
+        notSaved();
       });
-    }
   };
 
   // Typing settles for a moment, then the draft saves itself.
@@ -131,6 +159,7 @@ export default function WriteScreen() {
       first.current = false;
       return;
     }
+    dirty.current = touched.current = true;
     setTyping(true);
     setDraftShown(false);
     const t = setTimeout(() => {
@@ -138,6 +167,7 @@ export default function WriteScreen() {
       autosave();
     }, 1200);
     return () => clearTimeout(t);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [text]);
 
   // Details changed: save straight away.
@@ -147,34 +177,51 @@ export default function WriteScreen() {
       mounted.current = true;
       return;
     }
+    dirty.current = touched.current = true;
     autosave();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [mood, date, created, starred, place, weather, tags, photos, audio, videos, lens]);
 
-  // A new page fills in its place and weather on its own, if the person turned that on.
+  // Leaving the app for another: the last words typed are saved at once, as Android may close it at any time.
   useEffect(() => {
-    if (!existing && s.autoDetails) fetchDetails();
+    const sub = AppState.addEventListener('change', (st) => {
+      if (st !== 'active' && dirty.current) autosave();
+    });
+    return () => sub.remove();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  // A new page fills in its place and weather on its own, if the person turned that on. (Not one for a past day: the
+  // weather now isn't that day's.)
+  useEffect(() => {
+    if (!existing && base.date === today() && s.autoDetails) fetchDetails(true);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   // Leaving an emptied new page removes its draft (which leaves no tombstone unless a sync had already sent it out).
-  // Leaving at all plans the reminder again: a draft kept today means today's reminder isn't needed.
+  // Leaving with words on the page keeps them, the last ones typed included, and says so with a way to take it back.
   useEffect(
     () => () => {
+      if (done.current) return;
       const e = latest.current();
-      const emptied = !done.current && !e.text && !e.photos.length && !e.audio.length && !e.videos.length && savedOnce.current && !existing;
-      (emptied ? deleteEntry(base.id) : Promise.resolve(undefined)).then(() => planReminders()).catch(() => {});
+      const empty = !e.text && !e.photos.length && !e.audio.length && !e.videos.length;
+      if (!empty && touched.current) return void leavePage(e, existing).catch(notSaved);
+      (empty && savedOnce.current && !existing ? deleteEntry(base.id) : Promise.resolve(undefined)).then(() => planReminders()).catch(() => {});
     },
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [],
   );
 
-  async function fetchDetails() {
+  /** [quiet]: filled in unasked, so it never replaces what the person has chosen meanwhile, nor complains. */
+  async function fetchDetails(quiet = false) {
     setFetching(true);
     try {
       const r = await awayFor(() => placeAndWeather());
-      if (r.place) setPlace(r.place);
-      if (r.weather) setWeather(r.weather);
-      if (!r.place && !r.weather) toast(tr('Location is off or not allowed.', 'இருப்பிடம் முடக்கப்பட்டுள்ளது அல்லது அனுமதிக்கப்படவில்லை.'));
+      if (r.place) setPlace((p) => (quiet && p ? p : r.place));
+      if (r.weather) setWeather((w) => (quiet && w ? w : r.weather));
+      if (!quiet && !r.place && !r.weather) toast(tr('Location is off or not allowed.', 'இருப்பிடம் முடக்கப்பட்டுள்ளது அல்லது அனுமதிக்கப்படவில்லை.'));
+    } catch {
+      if (!quiet) toast(tr('The place couldn’t be found just now.', 'இடத்தை இப்போது கண்டறிய இயலவில்லை.'));
     } finally {
       setFetching(false);
     }
@@ -188,18 +235,24 @@ export default function WriteScreen() {
         ids.push(await addPhoto(a.uri, a.width, a.height));
       } catch {}
     }
-    if (ids.length) setPhotos((p) => [...p, ...ids]);
+    if (ids.length) {
+      setPhotos((p) => [...p, ...ids]);
+      showAdded();
+    }
+    const missed = r.assets.length - ids.length;
+    if (missed) toast(tr(missed === 1 ? 'One photo couldn’t be added.' : `${missed} photos couldn’t be added.`, missed === 1 ? 'ஒரு படத்தைச் சேர்க்க இயலவில்லை.' : `${missed} படங்களைச் சேர்க்க இயலவில்லை.`));
   }
 
   const pickPhotos = () =>
     awayFor(() => ImagePicker.launchImageLibraryAsync({ mediaTypes: ['images'], allowsMultipleSelection: true, selectionLimit: 6, quality: 1 })).then(addFrom);
   const camera = async () => {
-    const p = await ImagePicker.requestCameraPermissionsAsync();
-    if (!p.granted) return;
+    const p = await awayFor(() => ImagePicker.requestCameraPermissionsAsync());
+    if (!p.granted) return toast(tr('Kural Heart isn’t allowed to use the camera. You can allow it in your phone’s settings.', 'கேமராவைப் பயன்படுத்த Kural Heart-க்கு அனுமதி இல்லை. அலைபேசி அமைப்புகளில் அனுமதிக்கலாம்.'));
     awayFor(() => ImagePicker.launchCameraAsync({ mediaTypes: ['images'], quality: 1 })).then(addFrom);
   };
   // Videos: up to a minute, compressed by the picker, then sealed like photos.
   const pickVideo = async () => {
+    if (videoBusy) return;
     const r = await awayFor(() =>
       ImagePicker.launchImageLibraryAsync({
         mediaTypes: ['videos'],
@@ -211,10 +264,13 @@ export default function WriteScreen() {
     if (r.canceled || !r.assets[0]) return;
     const a = r.assets[0];
     if (a.duration && a.duration > 61000) return toast(tr('Choose a video of a minute or less.', 'ஒரு நிமிடம் அல்லது குறைவான காணொளியைத் தேர்ந்தெடுக்கவும்.'));
+    // It is sealed in one piece in the phone's memory, and so is every backup that carries it.
+    if (a.fileSize && a.fileSize > 100 * 1024 * 1024) return toast(tr('That video is too large. Choose one under 100 MB.', 'அந்தக் காணொளி மிகப் பெரியது. 100 MB-க்குக் குறைவானதைத் தேர்ந்தெடுக்கவும்.'));
     setVideoBusy(true);
     try {
       const id = await addMediaFile(a.uri);
       setVideos((v) => [...v, id]);
+      showAdded();
     } catch {
       toast(tr('That video couldn’t be added.', 'அந்தக் காணொளியைச் சேர்க்க இயலவில்லை.'));
     }
@@ -254,7 +310,8 @@ export default function WriteScreen() {
           const t = new Date(created);
           const at = parseDay(nd);
           at.setHours(t.getHours(), t.getMinutes(), 0, 0);
-          setCreated(at.getTime());
+          // Never later than now: last night's time moved to today would be tonight's.
+          setCreated(Math.min(at.getTime(), Date.now()));
         }
       },
     });
@@ -267,7 +324,7 @@ export default function WriteScreen() {
         if (ev.type === 'set' && d) {
           const at = parseDay(date);
           at.setHours(d.getHours(), d.getMinutes(), 0, 0);
-          setCreated(at.getTime());
+          setCreated(Math.min(at.getTime(), Date.now()));
         }
       },
     });
@@ -283,12 +340,13 @@ export default function WriteScreen() {
         <View style={{ height: 64, flexDirection: 'row', alignItems: 'center', paddingHorizontal: 4 }}>
           <BackButton close onPress={close} />
           <T v="headline" numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.7} style={{ flex: 1, marginLeft: 4 }}>
-            {existing ? L.edit : tr('New page', 'புதிய பக்கம்')}
+            {/* A page for another day says which. */}
+            {existing ? L.edit : date !== today() ? tr(`Page for ${shortDate(date, false)}`, `${shortDate(date, true)} பக்கம்`) : tr('New page', 'புதிய பக்கம்')}
           </T>
           <StarButton on={starred} label={starred ? tr('Remove the star', 'நட்சத்திரத்தை நீக்கு') : tr('Star this page', 'இந்தப் பக்கத்தை நட்சத்திரமிடு')} onPress={() => setStarred(!starred)} />
           <IconButton name="keyboard" label={L.kbTitle} color={c.ink2} onPress={() => setDialog('kb')} />
         </View>
-        <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{ paddingBottom: 20 }}>
+        <ScrollView ref={scroll} keyboardShouldPersistTaps="handled" contentContainerStyle={{ paddingBottom: 20 }}>
           <View style={{ paddingHorizontal: 20 }}>
             <Pressable
               onPress={() => router.push({ pathname: '/kural/[n]', params: { n: String(k.n) } })}
@@ -365,6 +423,7 @@ export default function WriteScreen() {
               }}
             />
           </HScroll>
+          <View onLayout={(e) => (mediaY.current = e.nativeEvent.layout.y)} />
           {photos.length ? (
             <HScroll style={{ marginTop: 12 }}>
               {photos.map((id) => (
@@ -441,14 +500,21 @@ export default function WriteScreen() {
             label={L.save}
             enabled={canSave}
             onPress={() => {
+              if (done.current) return; // a second tap while the first is saving
               done.current = true;
-              savePage(current(), close);
+              savePage(current(), close).catch(() => {
+                done.current = false;
+                notSaved();
+              });
             }}
           />
         </View>
       </KeyboardSafe>
 
-      <VoiceRecorder visible={recording} onClose={() => setRecording(false)} onSaved={(id) => setAudio((a) => [...a, id])} />
+      <VoiceRecorder visible={recording} onClose={() => setRecording(false)} onSaved={(id) => {
+        setAudio((a) => [...a, id]);
+        showAdded();
+      }} />
 
       <Dialog
         visible={!!removing}

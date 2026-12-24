@@ -1,13 +1,13 @@
 import { useLocalSearchParams, useRouter } from 'expo-router';
-import { useEffect } from 'react';
+import { useEffect, useRef } from 'react';
 import { Pressable, Share, Text, View } from 'react-native';
 
 import { deletePage } from '@/lib/actions';
 import { longDate } from '@/lib/dates';
-import { toggleStar, useJournal } from '@/lib/journal';
+import { saveEntry, toggleStar, useJournal } from '@/lib/journal';
 import { chapterOf, kural, questionOfPage } from '@/lib/pack';
 import { wordCount } from '@/lib/types';
-import { MOODS, Markdown, PhotoGallery, moodTint, plainMarkdown, timeOf, weatherLabel } from '@/ui/common';
+import { MOODS, Markdown, PhotoGallery, moodTint, plainMarkdown, tickLine, timeOf, weatherLabel } from '@/ui/common';
 import { MayilBorder } from '@/ui/kolam';
 import { CoupletText, Leaf, LeafNote } from '@/ui/leaf';
 import { Button, Icon, Page, StarButton, T, raised } from '@/ui/parts';
@@ -15,6 +15,8 @@ import type { IconName } from '@/ui/parts';
 import { F, alpha } from '@/ui/theme';
 import { AudioNote, VideoNote } from '@/ui/media';
 import { closeMedia } from '@/lib/photos';
+import { lightTouch } from '@/lib/touch';
+import { toast } from '@/ui/toast';
 import { useUI } from '@/ui/ui';
 
 export default function PageScreen() {
@@ -23,9 +25,18 @@ export default function PageScreen() {
   const router = useRouter();
   const { entries } = useJournal();
   const e = entries.find((x) => x.id === id);
+  // The page is gone (deleted here or by a sync): so is this screen. Deleting it here has already left.
+  const leaving = useRef(false);
+  const leave = () => {
+    if (leaving.current) return;
+    leaving.current = true;
+    if (router.canGoBack()) router.back();
+    else router.replace('/journal');
+  };
   useEffect(() => {
-    if (!e && router.canGoBack()) router.back();
-  }, [e, router]);
+    if (!e) leave();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [e]);
   // Voice notes and videos are opened into temporary files while the page is open; tidy them away after.
   useEffect(() => () => closeMedia(), []);
   if (!e) return null;
@@ -46,12 +57,12 @@ export default function PageScreen() {
               icon="share"
               tonal
               style={{ flex: 1, minHeight: 50 }}
-              onPress={() => Share.share({ message: `${plainMarkdown(e.text)}\n\n— ${L.kural} ${k.n}: ${k.a} / ${k.b}` }).catch(() => {})}
+              onPress={() => Share.share({ message: `${e.text ? `${plainMarkdown(e.text)}\n\n— ` : ''}${L.kural} ${k.n}: ${k.a} / ${k.b}` }).catch(() => {})}
             />
             <Pressable
               onPress={() => {
-                router.back();
-                deletePage(e.id);
+                leave();
+                deletePage(e.id).catch(() => toast(tr('The page couldn’t be deleted. Try again.', 'பக்கத்தை நீக்க இயலவில்லை. மீண்டும் முயலுங்கள்.')));
               }}
               accessibilityRole="button"
               accessibilityLabel={L.delete}
@@ -61,7 +72,7 @@ export default function PageScreen() {
           </View>
         }
         actions={
-          <StarButton disc on={e.starred} label={e.starred ? tr('Remove the star', 'நட்சத்திரத்தை நீக்கு') : tr('Star this page', 'இந்தப் பக்கத்தை நட்சத்திரமிடு')} onPress={() => toggleStar(e)} />
+          <StarButton disc on={e.starred} label={e.starred ? tr('Remove the star', 'நட்சத்திரத்தை நீக்கு') : tr('Star this page', 'இந்தப் பக்கத்தை நட்சத்திரமிடு')} onPress={() => toggleStar(e).catch(() => {})} />
         }>
         {/* The page's circumstances at a glance: how you felt, when, the weather and the place. */}
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
@@ -95,9 +106,13 @@ export default function PageScreen() {
           </View>
         </View>
 
-        {/* What you wrote, on its own sheet of paper. */}
+        {/* What you wrote, on its own sheet of paper (none for a page of only photos or a voice note). */}
+        {e.text ? (
         <View style={{ marginTop: 16, borderRadius: 20, backgroundColor: c.surface, paddingHorizontal: 20, paddingVertical: 16, ...raised(c) }}>
-          <Markdown text={e.text} style={[type.body, { color: c.ink, fontSize: 19 * scale * (tamil ? 1.08 : 1), lineHeight: (tamil ? 33 : 30) * scale }]} />
+          <Markdown text={e.text} onTick={(i) => {
+            lightTouch();
+            saveEntry({ ...e, text: tickLine(e.text, i), updated: Date.now() }).catch(() => {});
+          }} style={[type.body, { color: c.ink, fontSize: 19 * scale * (tamil ? 1.08 : 1), lineHeight: (tamil ? 33 : 30) * scale }]} />
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, marginTop: 12 }}>
             <MayilBorder height={10} style={{ flex: 1 }} strength={0.7} />
             <T v="small" color={c.ink3}>
@@ -105,6 +120,7 @@ export default function PageScreen() {
             </T>
           </View>
         </View>
+        ) : null}
 
         {e.photos.length ? (
           <View style={{ marginTop: 12 }}>

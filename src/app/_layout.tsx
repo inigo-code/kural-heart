@@ -15,7 +15,7 @@ import { purgeMedia } from '@/lib/photos';
 import { planReminders } from '@/lib/notify';
 import { startProblemLog } from '@/lib/problemReport';
 import { settings, useSettings } from '@/lib/settings';
-import { LockScreen, Onboarding, afterOnboarding } from '@/ui/gate';
+import { LockCover, LockScreen, Onboarding, afterOnboarding } from '@/ui/gate';
 import { SplashOverlay } from '@/ui/splash';
 import { ToastHost } from '@/ui/toast';
 import { UIProvider, useUI } from '@/ui/ui';
@@ -90,24 +90,40 @@ function Root() {
     return () => sub.remove();
   }, []);
 
-  // A new day while the app sits open: the day's couplet is chosen, and the widget and reminders move on with it.
+  // A new day while the app sits open, another couplet for today, or a setting they depend on: the widget and the
+  // reminders move on with it. A moment's wait gathers quick changes (tapping Another a few times) into one.
   const first = useRef(true);
+  const todays = s.dayLog[day];
   useEffect(() => {
     if (first.current) {
       first.current = false;
       return;
     }
-    todayKural(day);
-    refreshWidget();
-    planReminders().catch(() => {});
-  }, [day]);
+    if (todays == null) return void todayKural(day);
+    const t = setTimeout(() => {
+      refreshWidget();
+      planReminders().catch(() => {});
+    }, 700);
+    return () => clearTimeout(t);
+  }, [day, todays, s.tamil, s.lockOn, s.reminderOn, s.reminderMinutes]);
 
-  // The reminder's Write button, or a tap on the reminder, opens today's page.
+  // The app proper opens once it is first unlocked, and from then on stays open under the lock.
+  const free = ready && s.onboarded && !locked;
+  const [opened, setOpened] = useState(false);
+  if (free && !opened) setOpened(true);
+  if (!s.onboarded && opened) setOpened(false);
+
+  // The reminder's Write button opens today's page, once the app is there to show it (unlocked, set up).
   const response = Notifications.useLastNotificationResponse();
+  const answered = useRef('');
   useEffect(() => {
-    if (!ready || !response) return;
-    if (response.actionIdentifier === 'write') router.push('/write');
-  }, [ready, response]);
+    if (!free || !response || response.actionIdentifier !== 'write') return;
+    const which = `${response.notification.request.identifier} ${response.notification.date}`;
+    if (answered.current === which) return;
+    answered.current = which;
+    Notifications.clearLastNotificationResponse();
+    requestAnimationFrame(() => router.navigate('/write'));
+  }, [free, response]);
 
   // Onboarding's "Coming from another phone?" opens Backup once the app itself is showing.
   useEffect(() => {
@@ -125,7 +141,7 @@ function Root() {
       <NavigationBar style={c.isNight ? 'light' : 'dark'} />
       {!ready ? null : !s.onboarded ? (
         <Onboarding />
-      ) : locked ? (
+      ) : !opened ? (
         <LockScreen />
       ) : (
         <>
@@ -140,7 +156,8 @@ function Root() {
             <Stack.Screen name="award" options={{ animation: 'fade' }} />
           </Stack>
           {/* What's new and the update prompt wait for the splash: a dialog is its own window and would sit on top. */}
-          {splashDone ? <UpdatePrompt /> : null}
+          {splashDone && !locked ? <UpdatePrompt /> : null}
+          {locked ? <LockCover /> : null}
         </>
       )}
       <ToastHost lift={s.onboarded ? 80 : 0} />

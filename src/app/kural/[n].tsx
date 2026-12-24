@@ -1,6 +1,9 @@
 import { useLocalSearchParams, useRouter } from 'expo-router';
-import { useEffect } from 'react';
+import { useEffect, useRef } from 'react';
+import type { ComponentRef } from 'react';
 import { Text, View } from 'react-native';
+import type { ScrollView } from 'react-native';
+import Animated from 'react-native-reanimated';
 
 import { setToday } from '@/lib/daily';
 import { useJournal } from '@/lib/journal';
@@ -9,14 +12,16 @@ import { markRead, toggleSaved, useSettings } from '@/lib/settings';
 import { readAloud, stopReading, useSpeaker, voiceSettings } from '@/lib/speak';
 import { ActionRow, ChapterSilk, EntryCard, LensQuestion, MUVA_BY, WisdomNote } from '@/ui/common';
 import { CoupletText, Leaf, LeafNote, Pronounce } from '@/ui/leaf';
+import { useLeafing } from '@/ui/leafing';
 import { Button, Note, Page, SectionLabel, StarButton, T, TextLink } from '@/ui/parts';
 import { F } from '@/ui/theme';
+import { toast } from '@/ui/toast';
 import { useUI } from '@/ui/ui';
-import { refreshWidget } from '@/widget/widgets';
 
 /** One couplet's page: the leaf, all three English renderings, the question, audio, save, share and write. */
 export default function KuralScreen() {
-  const { n: raw } = useLocalSearchParams<{ n: string }>();
+  // [on]: reached by reading on in order (from its chapter, Continue reading, or a turn here), so the bookmark follows.
+  const { n: raw, on } = useLocalSearchParams<{ n: string; on?: string }>();
   const n = Math.min(1330, Math.max(1, Number(raw) || 1));
   const { c, tr, tamil, L, type } = useUI();
   const s = useSettings();
@@ -29,13 +34,22 @@ export default function KuralScreen() {
   const playing = speaker.speaking === n;
   const pages = entries.filter((e) => e.kural === n);
   useEffect(() => {
-    markRead(n);
+    markRead(n, on === '1');
+  }, [n, on]);
+  // Another couplet, or leaving: what was being read stops, and the new one starts at its top.
+  const scroll = useRef<ComponentRef<typeof ScrollView>>(null);
+  useEffect(() => {
+    scroll.current?.scrollTo({ y: 0, animated: false });
+    return () => stopReading();
   }, [n]);
-  useEffect(() => () => stopReading(), []);
+  const { turn, handlers, style } = useLeafing(n, 1, 1330, (by) => router.setParams({ n: String(n + by), on: '1' }));
   return (
+    <View style={{ flex: 1 }} {...handlers}>
     <Page
+      scrollRef={scroll}
       title={tr(`Kural ${n}`, `குறள் ${n}`)}
       actions={<StarButton disc on={saved} label={saved ? tr('Remove from saved', 'சேமிப்பிலிருந்து நீக்கு') : tr('Save', 'சேமி')} onPress={() => toggleSaved(n)} />}>
+      <Animated.View style={style}>
       {/* The chapter in its part's silk, and the leaf lying over its foot. */}
       <ChapterSilk ch={ch} room={36} style={{ marginTop: 4 }} />
       <Leaf style={{ marginTop: -40, marginHorizontal: 8 }}>
@@ -53,8 +67,8 @@ export default function KuralScreen() {
               label: tr("Make today's couplet", 'இன்றைய குறளாக்கு'),
               onPress: () => {
                 setToday(n);
-                refreshWidget();
                 router.dismissTo('/');
+                toast(tr(`Kural ${n} is today’s couplet`, `குறள் ${n} இன்றைய குறள்`));
               },
             },
           ]}
@@ -104,9 +118,11 @@ export default function KuralScreen() {
         </>
       ) : null}
       <View style={{ flexDirection: 'row', justifyContent: 'space-between', marginTop: 16 }}>
-        {n > 1 ? <TextLink label={tr(`‹ Kural ${n - 1}`, `‹ குறள் ${n - 1}`)} onPress={() => router.setParams({ n: String(n - 1) })} /> : <View />}
-        {n < 1330 ? <TextLink label={tr(`Kural ${n + 1} ›`, `குறள் ${n + 1} ›`)} onPress={() => router.setParams({ n: String(n + 1) })} /> : null}
+        {n > 1 ? <TextLink label={tr(`‹ Kural ${n - 1}`, `‹ குறள் ${n - 1}`)} onPress={() => turn(-1)} /> : <View />}
+        {n < 1330 ? <TextLink label={tr(`Kural ${n + 1} ›`, `குறள் ${n + 1} ›`)} onPress={() => turn(1)} /> : null}
       </View>
+      </Animated.View>
     </Page>
+    </View>
   );
 }

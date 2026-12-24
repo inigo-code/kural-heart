@@ -1,11 +1,13 @@
 import Svg, { Path as SvgPath } from 'react-native-svg';
 import { useRouter } from 'expo-router';
 import { useEffect } from 'react';
-import type { ReactNode } from 'react';
+import type { ComponentRef, ReactNode, RefObject } from 'react';
 import Animated, { Easing, interpolateColor, useAnimatedStyle, useSharedValue, withSequence, withTiming } from 'react-native-reanimated';
 import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import type { ScrollViewProps, StyleProp, TextProps, TextStyle, ViewStyle } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+
+import { lightTouch } from '@/lib/touch';
 
 import { R, alpha, mix } from './theme';
 import type { Colors, Variant } from './theme';
@@ -115,6 +117,7 @@ export function StarButton({ on, onPress, label, size = 24, disc }: { on: boolea
     <Pressable
       onPress={() => {
         if (!on && !still) pop.set(withSequence(withTiming(1.16, { duration: 100, easing: Easing.out(Easing.cubic) }), withTiming(1, { duration: 200, easing: Easing.out(Easing.cubic) })));
+        lightTouch();
         onPress();
       }}
       accessibilityLabel={label}
@@ -187,6 +190,7 @@ export function Page({
   onBack,
   contentStyle,
   scrollProps,
+  scrollRef,
   inTab,
   footer,
 }: {
@@ -202,6 +206,7 @@ export function Page({
   onBack?: () => void;
   contentStyle?: StyleProp<ViewStyle>;
   scrollProps?: ScrollViewProps;
+  scrollRef?: RefObject<ComponentRef<typeof ScrollView> | null>;
 }) {
   const { c } = useUI();
   const router = useRouter();
@@ -211,13 +216,14 @@ export function Page({
     <View style={{ flex: 1, backgroundColor: c.bg, paddingTop: insets.top }}>
       <View style={{ height: 64, flexDirection: 'row', alignItems: 'center', paddingHorizontal: 12 }}>
         <BackButton close={close} onPress={back} />
-        <T v="headline" numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.7} style={{ flex: 1, marginLeft: 10 }}>
+        <T v="headline" numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.7} style={{ flex: 1, marginLeft: 10, marginRight: 8 }}>
           {title}
         </T>
         {actions}
       </View>
       {scroll ? (
         <ScrollView
+          ref={scrollRef}
           keyboardShouldPersistTaps="handled"
           contentContainerStyle={[{ paddingHorizontal: 20, paddingBottom: (inTab || footer ? 0 : insets.bottom) + 32 }, contentStyle]}
           {...scrollProps}>
@@ -489,7 +495,7 @@ export function ActionCard({ icon, title, sub, onPress, style }: { icon: IconNam
       <View style={{ flex: 1 }}>
         <T v="title">{title}</T>
         {sub ? (
-          <T v="labelM" color={c.ink3} numberOfLines={2}>
+          <T v="labelM" color={c.ink3} numberOfLines={3}>
             {sub}
           </T>
         ) : null}
@@ -499,11 +505,11 @@ export function ActionCard({ icon, title, sub, onPress, style }: { icon: IconNam
   );
 }
 
-export function TextLink({ label, onPress, color }: { label: string; onPress: () => void; color?: string }) {
+export function TextLink({ label, onPress, color, center }: { label: string; onPress: () => void; color?: string; center?: boolean }) {
   const { c } = useUI();
   return (
     <Pressable onPress={onPress} hitSlop={8} accessibilityRole="button" style={{ paddingVertical: 10, paddingHorizontal: 8 }}>
-      <T v="label" color={color ?? c.primary}>
+      <T v="label" color={color ?? c.primary} style={center ? { textAlign: 'center' } : null}>
         {label}
       </T>
     </Pressable>

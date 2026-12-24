@@ -1,7 +1,7 @@
 import { Image } from 'expo-image';
 import { useRouter } from 'expo-router';
 import { useMemo, useRef, useState } from 'react';
-import { FlatList, Pressable, StyleSheet, TextInput, View, useWindowDimensions } from 'react-native';
+import { FlatList, Pressable, StyleSheet, View, useWindowDimensions } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { todayKural } from '@/lib/daily';
@@ -9,11 +9,11 @@ import { useTabTop } from '@/lib/tabTop';
 import { addDays, dayOf, longDate, monthName } from '@/lib/dates';
 import type { Day } from '@/lib/dates';
 import { allTags, searchEntries, useJournal } from '@/lib/journal';
-import { PARTS, partOf } from '@/lib/pack';
+import { PARTS, chapterOf, partOf } from '@/lib/pack';
 import type { Part } from '@/lib/pack';
 import { setSettings, useSettings } from '@/lib/settings';
 import type { Entry } from '@/lib/types';
-import { ArchValluvar, EntryCard, MOODS, MoodChip, PhotoThumb, Rise, Sheet, ToTop, Wrap, moodTint, plainMarkdown, usePhoto } from '@/ui/common';
+import { ArchValluvar, EntryCard, MOODS, MoodChip, PhotoThumb, Rise, SearchBox, Sheet, ToTop, Wrap, moodTint, plainMarkdown, useFirstRows, usePhoto } from '@/ui/common';
 import { KolamBand } from '@/ui/kolam';
 import { AtlasMap } from '@/ui/atlas';
 import { VideoTile } from '@/ui/media';
@@ -40,19 +40,48 @@ function applyFilter(f: Filter, list: Entry[], day: Day): Entry[] {
   return f.oldestFirst ? [...out].sort((a, b) => (a.date === b.date ? a.created - b.created : a.date < b.date ? -1 : 1)) : out;
 }
 
+/** An earlier page to look back at: this date in the latest earlier year, else half a year, three months or a month ago. */
+function lookBack(entries: Entry[], day: Day, tr: (en: string, ta: string) => string): { e: Entry; label: string } | null {
+  const year = entries.find((e) => e.date.slice(5) === day.slice(5) && e.date < day);
+  if (year) {
+    const n = Number(day.slice(0, 4)) - Number(year.date.slice(0, 4));
+    return { e: year, label: n === 1 ? tr('On this day, a year ago', 'இதே நாள், ஓராண்டுக்கு முன்') : tr(`On this day, ${n} years ago`, `இதே நாள், ${n} ஆண்டுகளுக்கு முன்`) };
+  }
+  const [y, m, d] = day.split('-').map(Number);
+  for (const [back, en, ta] of [
+    [6, 'On this day, six months ago', 'இதே நாள், ஆறு மாதங்களுக்கு முன்'],
+    [3, 'On this day, three months ago', 'இதே நாள், மூன்று மாதங்களுக்கு முன்'],
+    [1, 'On this day, a month ago', 'இதே நாள், ஒரு மாதத்துக்கு முன்'],
+  ] as const) {
+    const then = new Date(y, m - 1 - back, d, 12);
+    if (then.getDate() !== d) continue; // that month has no such day
+    const e = entries.find((x) => x.date === dayOf(then));
+    if (e) return { e, label: tr(en, ta) };
+  }
+  return null;
+}
+
+type Media = { id: string; page: string; video: boolean };
+/** A row of the list: a page, or in the Media view three photos and videos side by side. */
+type Line = { kind: 'page'; e: Entry } | { kind: 'media'; key: string; items: Media[] };
+
 const toggle = <T,>(list: T[], v: T) => (list.includes(v) ? list.filter((x) => x !== v) : [...list, v]);
 
 export default function JournalScreen() {
-  const listRef = useRef<FlatList<Entry>>(null);
+  const listRef = useRef<FlatList<Line>>(null);
   const [far, setFar] = useState(false);
   useTabTop('journal', () => listRef.current?.scrollToOffset({ offset: 0, animated: true }));
-  const { c, L, tr, type, tamil } = useUI();
+  const { c, L, tr, tamil, scale } = useUI();
+  // Tamil words are longer, and larger text fills the row: the labels sit under their icons then.
+  const under = tamil || scale > 1.1;
   const router = useRouter();
   const insets = useSafeAreaInsets();
   const { entries, loaded, failed, broken } = useJournal();
   const s = useSettings();
   const day = useToday();
   const [query, setQuery] = useState('');
+  // Choosing another view empties the search box, which keeps its own words: a new one takes its place.
+  const [cleared, setCleared] = useState(0);
   const [view, setView] = useState<'list' | 'calendar' | 'media' | 'map'>('list');
   const calendar = view === 'calendar';
   const listing = view === 'list' || !!query;
@@ -61,9 +90,14 @@ export default function JournalScreen() {
   const [filter, setFilter] = useState<Filter>(NONE);
   const [open, setOpen] = useState(false);
   const shown = useMemo(() => applyFilter(filter, searchEntries(entries, query, MOODS), day), [filter, entries, query, day]);
-  // On this day: the most recent earlier year with a page on today's date (newest first, so the first found).
-  const onThisDay = entries.find((e) => e.date.slice(5) === day.slice(5) && e.date < day);
-  const yearsAgo = onThisDay ? Number(day.slice(0, 4)) - Number(onThisDay.date.slice(0, 4)) : 0;
+  const past = useMemo(() => lookBack(entries, day, tr), [entries, day, tr]);
+  const lines = useMemo<Line[]>(() => {
+    if (listing) return shown.map((e) => ({ kind: 'page', e }));
+    if (view !== 'media') return [];
+    const all = shown.flatMap((e): Media[] => [...e.photos.map((id) => ({ id, page: e.id, video: false })), ...e.videos.map((id) => ({ id, page: e.id, video: true }))]);
+    return Array.from({ length: Math.ceil(all.length / 3) }, (_, i) => ({ kind: 'media', key: all[i * 3].id, items: all.slice(i * 3, i * 3 + 3) }));
+  }, [listing, shown, view]);
+  const rows = useFirstRows(lines, `${listing ? 'list' : view} ${query} ${JSON.stringify(filter)}`);
   // Until a backup is set up, the journal lives only on this phone: once there's something to lose, say so once.
   const nudge = loaded && entries.length >= 5 && !s.hasPassphrase && !s.backupNudgeDismissed;
   const n = count(filter);
@@ -120,20 +154,7 @@ export default function JournalScreen() {
         </View>
       ) : (
         <>
-          <View style={{ margin: 16, borderRadius: 14, backgroundColor: c.surface2, minHeight: 52, paddingHorizontal: 16, flexDirection: 'row', alignItems: 'center', gap: 10 }}>
-            <Icon name="search" color={c.ink3} size={20} />
-            <TextInput
-              value={query}
-              onChangeText={setQuery}
-              placeholder={L.searchPh}
-              placeholderTextColor={c.ink3}
-              accessibilityLabel={L.searchPh}
-              selectionColor={c.primary}
-              maxFontSizeMultiplier={1.6}
-              style={[type.body, { flex: 1, color: c.ink, paddingVertical: 10 }]}
-            />
-            {query ? <IconButton name="close" label={L.close} onPress={() => setQuery('')} color={c.ink3} /> : null}
-          </View>
+          <SearchBox key={cleared} label={L.searchPh} onSearch={setQuery} />
           {n ? (
             <View style={{ flexDirection: 'row', alignItems: 'center', paddingHorizontal: 16 }}>
               <T v="label" color={c.ink3} style={{ flex: 1 }}>
@@ -151,29 +172,36 @@ export default function JournalScreen() {
                 ['map', 'map', tr('Map', 'வரைபடம்')],
               ] as const
             ).map(([v, icon, label]) => {
-              const on = view === v;
+              // Searching always shows a list; choosing another view puts the search away.
+              const on = (query ? 'list' : view) === v;
               return (
                 <Pressable
                   key={v}
-                  onPress={() => setView(v)}
+                  onPress={() => {
+                    setView(v);
+                    if (v !== 'list' && query) {
+                      setQuery('');
+                      setCleared((k) => k + 1);
+                    }
+                  }}
                   accessibilityRole="tab"
                   accessibilityState={{ selected: on }}
                   style={{
                     flex: 1,
-                    flexDirection: tamil ? 'column' : 'row',
+                    flexDirection: under ? 'column' : 'row',
                     alignItems: 'center',
                     justifyContent: 'center',
-                    gap: tamil ? 2 : 6,
-                    minHeight: tamil ? 52 : 40,
+                    gap: under ? 2 : 6,
+                    minHeight: under ? 52 : 40,
                     paddingHorizontal: 4,
-                    paddingVertical: tamil ? 6 : 0,
+                    paddingVertical: under ? 6 : 0,
                     borderRadius: 10,
                     backgroundColor: on ? c.surface : 'transparent',
                     borderWidth: on ? StyleSheet.hairlineWidth * 2 : 0,
                     borderColor: c.line,
                   }}>
                   <Icon name={icon} size={16} color={on ? c.ink : c.ink2} />
-                  {/* Tamil words are longer: the label sits under the icon and shrinks to fit rather than run out. */}
+                  {/* A label that is still too long shrinks to fit rather than run out. */}
                   <T v="small" color={on ? c.ink : c.ink2} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.7} style={{ maxWidth: '100%' }}>
                     {label}
                   </T>
@@ -181,18 +209,24 @@ export default function JournalScreen() {
               );
             })}
           </View>
-          {calendar && !query ? <CalendarMonth entries={entries} /> : null}
-          {view === 'media' && !query ? <MediaGrid entries={entries} /> : null}
+          {calendar && !query ? <CalendarMonth entries={shown} some={n > 0} /> : null}
+          {view === 'media' && !query && !lines.length ? (
+            <T v="bodyM" color={c.ink3} style={{ marginHorizontal: 20 }}>
+              {n
+                ? tr('No photos or videos on these pages.', 'இந்தப் பக்கங்களில் படங்களோ காணொளிகளோ இல்லை.')
+                : tr('Photos and videos you add to pages will gather here.', 'பக்கங்களில் சேர்க்கும் படங்களும் காணொளிகளும் இங்கே சேரும்.')}
+            </T>
+          ) : null}
           {view === 'map' && !query ? (
             <View style={{ marginHorizontal: 16 }}>
               <AtlasMap
-                points={entries.flatMap((e) => (e.place?.lat != null && e.place?.lon != null ? [{ id: e.id, lat: e.place.lat, lon: e.place.lon }] : []))}
+                points={shown.flatMap((e) => (e.place?.lat != null && e.place?.lon != null ? [{ id: e.id, lat: e.place.lat, lon: e.place.lon }] : []))}
                 height={Math.round(screenH * 0.45)}
                 selected={mapPick}
                 onSelect={setMapPick}
               />
               <View style={{ marginHorizontal: -16, marginTop: 8 }}>
-                {entries
+                {shown
                   .filter((e) => mapPick.includes(e.id))
                   .map((e) => (
                     <EntryCard key={e.id} e={e} />
@@ -214,17 +248,16 @@ export default function JournalScreen() {
               </View>
             </View>
           ) : null}
-          {view === 'list' && !query && onThisDay ? (
+          {view === 'list' && !query && !n && past ? (
             <Pressable
-              onPress={() => router.push({ pathname: '/page/[id]', params: { id: onThisDay.id } })}
+              onPress={() => router.push({ pathname: '/page/[id]', params: { id: past.e.id } })}
               style={{ marginHorizontal: 16, marginBottom: 8, borderRadius: 20, backgroundColor: c.primarySoft, padding: 16 }}>
               <T v="label" color={c.onSoft}>
-                {yearsAgo === 1
-                  ? tr('On this day, a year ago', 'இதே நாள், ஓராண்டுக்கு முன்')
-                  : tr(`On this day, ${yearsAgo} years ago`, `இதே நாள், ${yearsAgo} ஆண்டுகளுக்கு முன்`)}
+                {past.label}
               </T>
-              <T v="body" numberOfLines={2}>
-                {plainMarkdown(onThisDay.text)}
+              {/* A page of only photos or a voice note shows the couplet's chapter instead of its words. */}
+              <T v="body" color={c.onSoft} numberOfLines={2}>
+                {plainMarkdown(past.e.text).trim() || (tamil ? chapterOf(past.e.kural).ta : chapterOf(past.e.kural).en)}
               </T>
             </Pressable>
           ) : null}
@@ -250,19 +283,25 @@ export default function JournalScreen() {
         ref={listRef}
         onScroll={(ev) => setFar(ev.nativeEvent.contentOffset.y > 1400)}
         scrollEventThrottle={100}
-        data={listing ? shown : []}
-        keyExtractor={(e) => e.id}
+        data={rows}
+        keyExtractor={(it) => (it.kind === 'page' ? it.e.id : it.key)}
+        initialNumToRender={8}
+        windowSize={9}
         ListHeaderComponent={header}
         keyboardShouldPersistTaps="handled"
-        renderItem={({ item, index }) => (
-          // The first screenful of pages rises in, one after another.
-          <Rise i={index}>
-            <EntryCard e={item} />
-          </Rise>
-        )}
+        renderItem={({ item, index }) =>
+          item.kind === 'media' ? (
+            <MediaRow items={item.items} />
+          ) : (
+            // The first screenful of pages rises in, one after another.
+            <Rise i={index}>
+              <EntryCard e={item.e} />
+            </Rise>
+          )
+        }
         contentContainerStyle={{ paddingBottom: 72 }}
       />
-      <ToTop visible={far && listing} onPress={() => listRef.current?.scrollToOffset({ offset: 0, animated: true })} />
+      <ToTop visible={far && lines.length > 0} onPress={() => listRef.current?.scrollToOffset({ offset: 0, animated: true })} />
       <FilterSheet visible={open} filter={filter} entries={entries} onClose={(f) => {
         setFilter(f);
         setOpen(false);
@@ -271,20 +310,14 @@ export default function JournalScreen() {
   );
 }
 
-function MediaGrid({ entries }: { entries: Entry[] }) {
-  const { c, tr } = useUI();
+/** Three across: a photo opens its page, a video plays. */
+function MediaRow({ items }: { items: Media[] }) {
+  const { tr } = useUI();
   const router = useRouter();
   const { width } = useWindowDimensions();
-  const items = entries.flatMap((e) => [...e.photos.map((id) => ({ id, page: e.id, video: false })), ...e.videos.map((id) => ({ id, page: e.id, video: true }))]);
   const size = Math.floor((width - 32 - 12) / 3);
-  if (!items.length)
-    return (
-      <T v="bodyM" color={c.ink3} style={{ marginHorizontal: 20 }}>
-        {tr('Photos and videos you add to pages will gather here.', 'பக்கங்களில் சேர்க்கும் படங்களும் காணொளிகளும் இங்கே சேரும்.')}
-      </T>
-    );
   return (
-    <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6, marginHorizontal: 16 }}>
+    <View style={{ flexDirection: 'row', gap: 6, marginHorizontal: 16, marginBottom: 6 }}>
       {items.map((m) =>
         m.video ? (
           <VideoTile key={m.id} id={m.id} size={size} />
@@ -300,30 +333,36 @@ function MediaGrid({ entries }: { entries: Entry[] }) {
 
 /** A day's photo filling its calendar circle. */
 function CellPhoto({ id }: { id: string }) {
-  const uri = usePhoto(id);
+  const uri = usePhoto(id, true);
   return uri ? <Image source={{ uri }} style={StyleSheet.absoluteFill} contentFit="cover" /> : null;
 }
 
 /** A round button to the previous or next month. */
-function MonthButton({ back, onPress }: { back?: boolean; onPress: () => void }) {
+function MonthButton({ back, off, onPress }: { back?: boolean; off?: boolean; onPress: () => void }) {
   const { c, tr } = useUI();
   return (
     <Pressable
       onPress={onPress}
       accessibilityRole="button"
       accessibilityLabel={back ? tr('Previous month', 'முந்தைய மாதம்') : tr('Next month', 'அடுத்த மாதம்')}
-      style={({ pressed }) => ({ width: 42, height: 42, borderRadius: 21, alignItems: 'center', justifyContent: 'center', backgroundColor: pressed ? c.primarySoft : c.surface2 })}>
+      accessibilityState={{ disabled: !!off }}
+      disabled={off}
+      style={({ pressed }) => ({ opacity: off ? 0.35 : 1, width: 42, height: 42, borderRadius: 21, alignItems: 'center', justifyContent: 'center', backgroundColor: pressed ? c.primarySoft : c.surface2 })}>
       <Icon name={back ? 'back' : 'chevron'} size={20} color={c.ink} />
     </Pressable>
   );
 }
 
-function CalendarMonth({ entries }: { entries: Entry[] }) {
+/** A seventh of the calendar: said outright, as cells left to share a row out came to different widths in the last week. */
+const COLUMN = `${100 / 7}%` as const;
+
+/** A month of pages. [some]: a filter is on, so a day may have pages that aren't shown. */
+function CalendarMonth({ entries, some }: { entries: Entry[]; some: boolean }) {
   const { c, tamil, tr } = useUI();
   const router = useRouter();
-  const now = new Date();
-  const [ym, setYm] = useState<[number, number]>([now.getFullYear(), now.getMonth()]);
   const t = useToday();
+  const thisMonth: [number, number] = [Number(t.slice(0, 4)), Number(t.slice(5, 7)) - 1];
+  const [ym, setYm] = useState<[number, number]>(thisMonth);
   const [picked, setPicked] = useState<Day>(t);
   const photoOf = useMemo(() => {
     const m = new Map<Day, string>();
@@ -362,12 +401,13 @@ function CalendarMonth({ entries }: { entries: Entry[] }) {
                 : tr('No pages yet this month', 'இந்த மாதம் இன்னும் பக்கம் இல்லை')}
             </T>
           </View>
-          <MonthButton onPress={() => move(1)} />
+          {/* Nothing is written in months to come. */}
+          <MonthButton off={y === thisMonth[0] && mo === thisMonth[1]} onPress={() => move(1)} />
         </View>
         <KolamBand height={10} strength={0.8} style={{ marginTop: 10, marginBottom: 6 }} />
         <View style={{ flexDirection: 'row' }}>
           {heads.map((h, i) => (
-            <T key={i} v="small" color={i >= 5 ? c.primary : c.ink3} style={{ flex: 1, textAlign: 'center', paddingVertical: 4 }}>
+            <T key={i} v="small" color={i >= 5 ? c.primary : c.ink3} style={{ width: COLUMN, textAlign: 'center', paddingVertical: 4 }}>
               {h}
             </T>
           ))}
@@ -376,7 +416,7 @@ function CalendarMonth({ entries }: { entries: Entry[] }) {
           <View key={r} style={{ flexDirection: 'row' }}>
             {Array.from({ length: 7 }, (_, col) => {
               const i = r * 7 + col - lead + 1;
-              if (i < 1 || i > days) return <View key={col} style={{ flex: 1, aspectRatio: 1 }} />;
+              if (i < 1 || i > days) return <View key={col} style={{ width: COLUMN, aspectRatio: 1 }} />;
               const day = dayOf(new Date(y, mo, i, 12));
               const pages = byDay.get(day);
               const on = day === picked;
@@ -385,9 +425,10 @@ function CalendarMonth({ entries }: { entries: Entry[] }) {
               const m = pages ? MOODS.find((x) => x.id === pages[0].mood) : undefined;
               const dot = m ? moodTint(m, c) : c.primary;
               return (
-                <View key={col} style={{ flex: 1, aspectRatio: 1, padding: 3 }}>
+                <View key={col} style={{ width: COLUMN, aspectRatio: 1, padding: 3 }}>
                   <Pressable
                     onPress={() => setPicked(day)}
+                    disabled={day > t}
                     accessibilityRole="button"
                     accessibilityState={{ selected: on }}
                     accessibilityLabel={pages ? `${longDate(day, tamil)}, ${pages.length}` : longDate(day, tamil)}
@@ -409,7 +450,7 @@ function CalendarMonth({ entries }: { entries: Entry[] }) {
                     ) : null}
                     <T
                       v="label"
-                      color={photo ? '#FFFFFF' : on ? c.onPrimary : pages ? c.ink : c.ink2}
+                      color={photo ? '#FFFFFF' : on ? c.onPrimary : pages ? c.ink : day > t ? alpha(c.ink3, 0.55) : c.ink2}
                       style={photo ? { textShadowColor: 'rgba(0,0,0,0.75)', textShadowRadius: 3, textShadowOffset: { width: 0, height: 1 } } : undefined}>
                       {i}
                     </T>
@@ -429,9 +470,13 @@ function CalendarMonth({ entries }: { entries: Entry[] }) {
       {pickedPages.length === 0 ? (
         <View style={{ alignItems: 'center', paddingVertical: 18, gap: 10 }}>
           <T v="bodyM" color={c.ink3} style={{ textAlign: 'center' }}>
-            {picked === t ? tr('Nothing written yet today.', 'இன்று இன்னும் எதுவும் எழுதவில்லை.') : tr('No page on this day.', 'இந்த நாளில் பக்கம் இல்லை.')}
+            {some ? tr('No page on this day matches your filter.', 'இந்த நாளில் வடிகட்டிக்குப் பொருந்தும் பக்கம் இல்லை.') : picked === t ? tr('Nothing written yet today.', 'இன்று இன்னும் எதுவும் எழுதவில்லை.') : tr('No page on this day.', 'இந்த நாளில் பக்கம் இல்லை.')}
           </T>
-          {picked === t ? <Button label={tr('Write today’s page', 'இன்றைய பக்கத்தை எழுது')} icon="pen" onPress={() => router.navigate('/')} /> : null}
+          {some ? null : picked === t ? (
+            <Button label={tr('Write today’s page', 'இன்றைய பக்கத்தை எழுது')} icon="pen" onPress={() => router.push('/write')} />
+          ) : (
+            <Button tonal label={tr('Write a page for this day', 'இந்த நாளுக்கு ஒரு பக்கம் எழுது')} icon="pen" onPress={() => router.push({ pathname: '/write', params: { date: picked } })} />
+          )}
         </View>
       ) : null}
       <View style={{ marginHorizontal: -16 }}>
@@ -468,7 +513,7 @@ function FilterSheet({ visible, filter, entries, onClose }: { visible: boolean; 
             [0, 'Any time', 'எப்போதும்'],
             [7, 'Last 7 days', 'கடந்த 7 நாட்கள்'],
             [30, 'Last 30 days', 'கடந்த 30 நாட்கள்'],
-            [365, 'Last year', 'கடந்த ஆண்டு'],
+            [365, 'Past 12 months', 'கடந்த 12 மாதங்கள்'],
           ] as const
         ).map(([d, en, ta]) => (
           <Chip key={d} label={tamil ? ta : en} on={f.within === d} onPress={() => setF({ ...f, within: d })} />

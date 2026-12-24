@@ -31,4 +31,9 @@ export type Entry = {
 };
 
 export const isTamil = (text: string) => /[஀-௿]/.test(text);
-export const wordCount = (text: string) => text.split(/\s+/).filter(Boolean).length;
+/** The words in a page: not its list marks and boxes, nor a dash standing alone. */
+export const wordCount = (text: string) =>
+  text
+    .replace(/^- \[[ xX]\] /gm, '')
+    .split(/\s+/)
+    .filter((w) => /[A-Za-z0-9\u00C0-\u1FFF\u2C00-\uFFFF]/.test(w)).length;

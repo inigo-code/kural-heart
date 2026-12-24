@@ -398,6 +398,7 @@ export default function BackupScreen() {
               <>
                 <Row
                   title={tr('Stop using this folder', 'இந்தக் கோப்புறையை நிறுத்து')}
+                  icon="close"
                   onPress={() => {
                     forgetBackupFolder();
                     planNightly().catch(() => {});

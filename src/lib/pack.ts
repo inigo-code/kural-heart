@@ -92,6 +92,35 @@ export function questionOfPage(e: { kural: number; lens: number; q?: Question })
   return key === 'mind' ? (pack.questions.chapter[String(kural(e.kural).c)] ?? LENS.mind) : LENS[key];
 }
 
+/** Everything a couplet can be found by, in lower case, built once on the first search. */
+let index: string[] | null = null;
+
+function searchIndex(): string[] {
+  // Everyday words too: Mu. Va.'s modern Tamil, Pope's prose and the daily-life note find what the couplet's old words
+  // wouldn't. A line break between them, so no word is found across two.
+  index ??= KURALS.map((k) => {
+    const ch = chapter(k.c);
+    return [`${k.a} ${k.b}`, ch.ta, ch.en, k.en, `${k.pa} ${k.pb}`, k.ta, k.pp, k.w?.ta, k.w?.en].filter(Boolean).join('\n').toLowerCase();
+  });
+  return index;
+}
+
+/**
+ * The couplets that match [query]: its number (first, then the chapter of that number), or every word of it anywhere
+ * in the couplet, its chapter or its meanings.
+ */
+export function searchKurals(query: string): Kural[] {
+  const words = query.trim().toLowerCase().split(/\s+/).filter(Boolean);
+  if (!words.length) return [...KURALS];
+  if (words.length === 1 && /^\d+$/.test(words[0])) {
+    const n = Number(words[0]);
+    const own = n >= 1 && n <= KURALS.length ? [kural(n)] : [];
+    return [...own, ...(n >= 1 && n <= CHAPTERS.length ? chapterKurals(n).filter((k) => k.n !== n) : [])];
+  }
+  const all = searchIndex();
+  return KURALS.filter((_, i) => words.every((w) => all[i].includes(w)));
+}
+
 /** The English the person chose to read under a couplet. */
 export function english(k: Kural, t: 'aiyar' | 'pope' | 'popeprose'): string {
   if (t === 'pope') return `${k.pa}\n${k.pb}`;

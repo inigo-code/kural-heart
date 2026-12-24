@@ -49,7 +49,11 @@ export function pick(log: Record<Day, number>, seed: number, date: Day, random =
     const from = left.length ? left : POOL;
     return from[Math.floor(rng(seed + epochDay(date))() * from.length)];
   }
-  if (i < WELCOME.length) return WELCOME[i];
+  if (i < WELCOME.length) {
+    // The next welcome couplet not met yet: one may already have been read by choosing it, or "Another".
+    const next = WELCOME.find((n) => !used.has(n));
+    if (next) return next;
+  }
   const order = shuffled(POOL, seed);
   return order.find((n) => !used.has(n)) ?? order[i % order.length];
 }
@@ -68,12 +72,19 @@ export function setToday(n: number, date: Day = today()) {
   logDay(date, n);
 }
 
-/** Another couplet for today, one not read before. */
+/** The couplets "Another" has shown since the app opened: today's log keeps only the last one, so they are kept here. */
+const shown = new Set<number>();
+
+/** Another couplet for today, one not read before (or, with those all read, at least not the one showing). */
 export function anotherToday(): number {
   const s = settings();
+  const now = s.dayLog[today()];
+  if (now) shown.add(now);
   const used = new Set(Object.values(s.dayLog));
-  const left = POOL.filter((n) => !used.has(n));
-  const from = left.length ? left : POOL;
+  const seen = new Set([...s.read, ...shown]);
+  const fresh = POOL.filter((n) => !used.has(n) && !seen.has(n));
+  const left = fresh.length ? fresh : POOL.filter((n) => !used.has(n) && n !== now);
+  const from = left.length ? left : POOL.filter((n) => n !== now);
   const n = from[Math.floor(Math.random() * from.length)];
   setToday(n);
   return n;

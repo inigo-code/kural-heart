@@ -1,6 +1,6 @@
 import { Image } from 'expo-image';
 import { useFocusEffect, useRouter } from 'expo-router';
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { memo, startTransition, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { ComponentRef, ReactNode, RefObject } from 'react';
 import { ActivityIndicator, Animated as RNAnimated, Easing as RNEasing, FlatList, KeyboardAvoidingView, Modal, Pressable, ScrollView, StyleSheet, Text, TextInput, View, useWindowDimensions } from 'react-native';
 import type { LayoutChangeEvent, NativeScrollEvent, NativeSyntheticEvent, StyleProp, TextInputProps, TextStyle, ViewStyle } from 'react-native';
@@ -11,7 +11,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { dayOf, longDate } from '@/lib/dates';
 import { PARTS, chapterOf, english, questionFor } from '@/lib/pack';
 import type { Chapter, Kural, Part } from '@/lib/pack';
-import { photoUri } from '@/lib/photos';
+import { openedPhoto, photoUri, thumbUri } from '@/lib/photos';
 import { setSettings, useSettings } from '@/lib/settings';
 import type { Entry, Weather } from '@/lib/types';
 import { Valluvar } from '@/valluvar/Valluvar';
@@ -19,10 +19,12 @@ import type { ValluvarState } from '@/valluvar/Valluvar';
 
 import { SikkuThreshold } from './kolam';
 import { CoupletText, Leaf, LeafNote, Pronounce } from './leaf';
-import { Icon, Silk, T, TextLink, raised, starInk, timeLabel } from './parts';
+import { Icon, IconButton, Silk, T, TextLink, raised, starInk, timeLabel } from './parts';
 import type { IconName } from './parts';
 import { F, R, alpha, tamilSerif } from './theme';
 import type { Colors } from './theme';
+import { stripAt } from './topStrip';
+import type { SkyTab } from './topStrip';
 import { useUI } from './ui';
 
 export const MOODS = [
@@ -222,16 +224,57 @@ export function useCrossfade<V>(value: V): [V, ReturnType<typeof useAnimatedStyl
 }
 
 /**
- * Holds its height and eases to the new one when its content grows or shrinks (a longer meaning, a taller leaf), so
- * what sits below glides instead of jumping. [bleed] leaves room for a shadow that would otherwise be clipped.
+ * A long list on another search or filter draws its first screenful at once and the rest just after, instead of every
+ * row it had room for (46 couplets at a time, a second or more on a slow phone). [which] names what is being shown.
  */
+export function useFirstRows<T>(items: T[], which: string): T[] {
+  const [drawn, setDrawn] = useState(which);
+  useEffect(() => {
+    if (drawn === which) return;
+    const t = setTimeout(() => startTransition(() => setDrawn(which)), 120);
+    return () => clearTimeout(t);
+  }, [drawn, which]);
+  return useMemo(() => (drawn === which ? items : items.slice(0, 8)), [drawn, which, items]);
+}
+
+/** The search box. It holds its own words, so a letter redraws the box and not the whole page under it. */
+export function SearchBox({ label, onSearch }: { label: string; onSearch: (words: string) => void }) {
+  const { c, L, type } = useUI();
+  const [text, setText] = useState('');
+  const change = (t: string) => {
+    setText(t);
+    startTransition(() => onSearch(t));
+  };
+  return (
+    <View style={{ margin: 16, borderRadius: 14, backgroundColor: c.surface2, minHeight: 54, paddingHorizontal: 16, flexDirection: 'row', alignItems: 'center', gap: 10 }}>
+      <Icon name="search" color={c.ink3} size={20} />
+      <TextInput
+        value={text}
+        onChangeText={change}
+        placeholder={label}
+        placeholderTextColor={c.ink3}
+        accessibilityLabel={label}
+        selectionColor={c.primary}
+        maxFontSizeMultiplier={1.6}
+        style={[type.body, { flex: 1, color: c.ink, paddingVertical: 10 }]}
+      />
+      {/* Its touch area is wider than the cross, so it reaches into the padding: the cross sits as far in as the glass. */}
+      {text ? (
+        <View style={{ marginRight: -12 }}>
+          <IconButton name="close" label={L.close} onPress={() => change('')} color={c.ink3} />
+        </View>
+      ) : null}
+    </View>
+  );
+}
+
 /**
  * Props for a tab's ScrollView that keep it inside its content when the content gets shorter. Android leaves a scroll
  * view where it was when its page shrinks (Today scrolled down in Tamil, then English chosen in Settings), so an
  * empty band showed at the foot until the next touch. A tab that is not on screen can't be scrolled, so it is checked
- * again when the tab is opened.
+ * again when the tab is opened. A tab that opens on a painted [sky] also brings in the strip behind the clock.
  */
-export function useScrollClamp(ref: RefObject<ComponentRef<typeof ScrollView> | null>) {
+export function useScrollClamp(ref: RefObject<ComponentRef<typeof ScrollView> | null>, sky?: SkyTab) {
   const m = useRef({ y: 0, view: 0, content: 0 });
   const clamp = useCallback(() => {
     const { y, view, content } = m.current;
@@ -240,10 +283,15 @@ export function useScrollClamp(ref: RefObject<ComponentRef<typeof ScrollView> | 
     if (y > max + 1) ref.current?.scrollTo({ y: max, animated: false });
   }, [ref]);
   useFocusEffect(clamp);
+  // A page opening again (the app closed with Back and reopened) starts at its top, and so does its strip.
+  useEffect(() => {
+    if (sky) stripAt(sky, 0);
+  }, [sky]);
   return {
     scrollEventThrottle: 32,
     onScroll: (e: NativeSyntheticEvent<NativeScrollEvent>) => {
       m.current.y = e.nativeEvent.contentOffset.y;
+      if (sky) stripAt(sky, m.current.y);
     },
     onLayout: (e: LayoutChangeEvent) => {
       m.current.view = e.nativeEvent.layout.height;
@@ -256,6 +304,10 @@ export function useScrollClamp(ref: RefObject<ComponentRef<typeof ScrollView> | 
   };
 }
 
+/**
+ * Holds its height and eases to the new one when its content grows or shrinks (a longer meaning, a taller leaf), so
+ * what sits below glides instead of jumping. [bleed] leaves room for a shadow that would otherwise be clipped.
+ */
 export function SmoothHeight({ children, style, bleed = 0 }: { children: ReactNode; style?: StyleProp<ViewStyle>; bleed?: number }) {
   const { still } = useUI();
   const h = useSharedValue(-1);
@@ -487,21 +539,27 @@ export function ArchValluvar({ state, size = 230, typing, once, nod }: { state: 
   );
 }
 
-export function usePhoto(id: string | null | undefined) {
-  const [got, setGot] = useState<{ id: string; uri: string | null } | null>(null);
+/** A page's photo to draw, whole or its [small] copy: at once if it is open already, else as soon as it is. */
+export function usePhoto(id: string | null | undefined, small = false) {
+  const [got, setGot] = useState<{ id: string; uri: string | null } | null>(() => {
+    const uri = id ? openedPhoto(id, small) : undefined;
+    return id && uri ? { id, uri } : null;
+  });
+  const have = got?.id === id && !!got?.uri;
   useEffect(() => {
+    if (!id || have) return;
     let live = true;
-    if (id) photoUri(id).then((uri) => live && setGot({ id, uri }));
+    (small ? thumbUri(id) : photoUri(id)).then((uri) => live && setGot({ id, uri })).catch(() => {});
     return () => {
       live = false;
     };
-  }, [id]);
+  }, [id, small, have]);
   return got && got.id === id ? got.uri : null;
 }
 
 export function PhotoThumb({ id, size, round }: { id: string; size: number; round?: boolean }) {
   const { c } = useUI();
-  const uri = usePhoto(id);
+  const uri = usePhoto(id, true);
   return (
     <View style={{ width: size, height: size, borderRadius: round ? size / 2 : 12, overflow: 'hidden', backgroundColor: c.surface2 }}>
       {uri ? <Image source={{ uri }} style={{ width: size, height: size }} contentFit="cover" /> : null}
@@ -612,7 +670,6 @@ export function Avatar({ size }: { size: number }) {
   );
 }
 
-/** One page in a list: its date, couplet number, the first lines and a photo, then its details. */
 /** A small marker on a journal card: a voice note or a video is kept with the page. */
 function MediaMark({ icon, n }: { icon: 'mic' | 'play'; n: number }) {
   const { c } = useUI();
@@ -624,7 +681,8 @@ function MediaMark({ icon, n }: { icon: 'mic' | 'play'; n: number }) {
   );
 }
 
-export function EntryCard({ e }: { e: Entry }) {
+/** One page in a list: its date, couplet number, the first lines and a photo, then its details. */
+export const EntryCard = memo(function EntryCard({ e }: { e: Entry }) {
   const { c, tamil, L, type } = useUI();
   const router = useRouter();
   const ch = chapterOf(e.kural);
@@ -640,16 +698,20 @@ export function EntryCard({ e }: { e: Entry }) {
       onPress={() => router.push({ pathname: '/page/[id]', params: { id: e.id } })}
       accessibilityRole="button"
       style={({ pressed }) => ({ marginHorizontal: 16, marginVertical: 6, borderRadius: R.lg, backgroundColor: pressed ? c.surface2 : c.surface, padding: 16, ...raised(c) })}>
-      <View style={{ flexDirection: 'row', alignItems: 'center' }}>
-        <Text style={[type.question, { fontSize: type.question.fontSize * 0.82, lineHeight: type.question.lineHeight * 0.84, color: c.ink2, flex: 1 }]} numberOfLines={1}>
+      <View style={{ flexDirection: 'row', alignItems: 'flex-start' }}>
+        <Text style={[type.question, { fontSize: type.question.fontSize * 0.82, lineHeight: type.question.lineHeight * 0.84, color: c.ink2, flex: 1, marginRight: 10 }]} numberOfLines={2}>
           {longDate(e.date, tamil)}
         </Text>
-        <View style={{ width: 8, height: 8, borderRadius: 4, backgroundColor: partColor(ch.part, c), marginRight: 6 }} />
-        <T v="label" color={c.ink2}>{`${L.kural} ${e.kural}`}</T>
+        {/* As tall as the date's first line, so it stays level with it when a long date takes two. */}
+        <View style={{ flexDirection: 'row', alignItems: 'center', height: type.question.lineHeight * 0.84 }}>
+          <View style={{ width: 8, height: 8, borderRadius: 4, backgroundColor: partColor(ch.part, c), marginRight: 6 }} />
+          <T v="label" color={c.ink2}>{`${L.kural} ${e.kural}`}</T>
+        </View>
       </View>
       <View style={{ flexDirection: 'row', marginTop: 6, gap: 10 }}>
-        <T v="body" numberOfLines={3} style={{ flex: 1 }}>
-          {plainMarkdown(e.text)}
+        {/* Only the first lines show, so a long page isn't read through to draw its card. */}
+        <T v="body" numberOfLines={3} color={e.text ? undefined : c.ink3} style={{ flex: 1 }}>
+          {e.text ? plainMarkdown(e.text.slice(0, 600)) : tamil ? ch.ta : ch.en}
         </T>
         {e.photos[0] ? <PhotoThumb id={e.photos[0]} size={64} /> : null}
       </View>
@@ -665,16 +727,17 @@ export function EntryCard({ e }: { e: Entry }) {
       ) : null}
     </Pressable>
   );
-}
+});
 
 // --- light Markdown: # heading, - list, - [ ] checklist, > quote, **bold** and _italic_ ---
 
-const INLINE = /\*\*(.+?)\*\*|_(.+?)_/g;
+// An underscore inside a word (a file name, an address) is only an underscore.
+const INLINE = /\*\*(.+?)\*\*|(?<![\w\u00C0-\u024F\u0B80-\u0BFF])_(?!\s)(.+?)(?<!\s)_(?![\w\u00C0-\u024F\u0B80-\u0BFF])/g;
 
 export function plainMarkdown(text: string): string {
   return text
     .split('\n')
-    .map((l) => l.replace(/^(# |- \[[ xX]\] |- |\* |> )/, ''))
+    .map((l) => l.replace(/^(#{1,3} |- \[[ xX]\] |- |\* |> )/, ''))
     .join('\n')
     .replace(INLINE, (_m, b: string, i: string) => b || i);
 }
@@ -693,7 +756,16 @@ function inline(s: string, key: string, style?: StyleProp<TextStyle>): ReactNode
   return out;
 }
 
-export function Markdown({ text, style }: { text: string; style: StyleProp<TextStyle> }) {
+/** Tick or untick the checklist item on line [i] of a page's words. */
+export function tickLine(text: string, i: number): string {
+  return text
+    .split('\n')
+    .map((l, n) => (n !== i ? l : l.startsWith('- [ ] ') ? `- [x] ${l.slice(6)}` : l.replace(/^- \[[xX]\] /, '- [ ] ')))
+    .join('\n');
+}
+
+/** A page's words with their light formatting. With [onTick], a tap on a checklist item ticks it. */
+export function Markdown({ text, style, onTick }: { text: string; style: StyleProp<TextStyle>; onTick?: (line: number) => void }) {
   const { c } = useUI();
   const lines = text.split('\n');
   return (
@@ -701,16 +773,17 @@ export function Markdown({ text, style }: { text: string; style: StyleProp<TextS
       {lines.map((raw, i) => {
         const nl = i < lines.length - 1 ? '\n' : '';
         const k = `l${i}`;
-        if (raw.startsWith('# '))
+        const head = /^#{1,3} /.exec(raw);
+        if (head)
           return (
             <Text key={k} style={{ fontFamily: F.serifSemi, fontSize: 24 }}>
-              {inline(raw.slice(2), k)}
+              {inline(raw.slice(head[0].length), k)}
               {nl}
             </Text>
           );
         if (raw.startsWith('- [ ] '))
           return (
-            <Text key={k}>
+            <Text key={k} onPress={onTick && (() => onTick(i))} suppressHighlighting accessibilityRole="checkbox" accessibilityState={{ checked: false }}>
               {'☐  '}
               {inline(raw.slice(6), k)}
               {nl}
@@ -718,7 +791,7 @@ export function Markdown({ text, style }: { text: string; style: StyleProp<TextS
           );
         if (/^- \[[xX]\] /.test(raw))
           return (
-            <Text key={k}>
+            <Text key={k} onPress={onTick && (() => onTick(i))} suppressHighlighting accessibilityRole="checkbox" accessibilityState={{ checked: true }} style={{ color: c.ink3 }}>
               <Text style={{ color: c.primary }}>{'☑  '}</Text>
               {inline(raw.slice(6), k)}
               {nl}
@@ -841,7 +914,7 @@ export function Sheet({ visible, onClose, children }: { visible: boolean; onClos
             transform: [{ translateY: rise.interpolate({ inputRange: [0, 1], outputRange: [0, 600] }) }],
           }}>
           <View style={{ alignSelf: 'center', width: 32, height: 4, borderRadius: 2, backgroundColor: c.surface3, marginTop: 12 }} />
-          <ScrollView contentContainerStyle={{ padding: 20, paddingTop: 16, paddingBottom: 24 }}>{children}</ScrollView>
+          <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{ padding: 20, paddingTop: 16, paddingBottom: 24 }}>{children}</ScrollView>
         </RNAnimated.View>
       </View>
     </Modal>
@@ -886,7 +959,7 @@ export function ActionRow({ items, style }: { items: Action[]; style?: StyleProp
                 }}>
                 <Icon name={a.icon} size={24} color={a.on ? c.onPrimary : pressed ? c.onSoft : c.ink} />
               </View>
-              <T v="labelM" color={a.on ? c.primary : c.ink2} numberOfLines={2} style={{ textAlign: 'center', paddingHorizontal: 2 }}>
+              <T v="labelM" color={a.on ? c.primary : c.ink2} numberOfLines={3} style={{ textAlign: 'center', paddingHorizontal: 2 }}>
                 {a.label}
               </T>
             </>
